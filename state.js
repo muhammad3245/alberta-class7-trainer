@@ -744,10 +744,13 @@
 
     return {
       current: current,
+      currentStreak: current,
       longest: longest,
+      longestStreak: longest,
       freezesAvailable: st.streakFreeze ? st.streakFreeze.available : 0,
       freezeUsedDates: freezeDates.slice(),
-      grid35: grid35
+      grid35: grid35,
+      calendar35: grid35
     };
   }
 

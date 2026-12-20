@@ -884,15 +884,15 @@
           continueHtml +
           '<div class="card card-padded" style="margin-bottom:14px;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
-              '<div style="display:flex;align-items:center;gap:12px;">' +
-                renderRingSVG(dailyPct, 58, 6, 'var(--green)', todayAnswered + '/' + dailyGoal) +
+              '<div style="display:flex;align-items:center;gap:14px;">' +
+                renderRingSVG(dailyPct, 68, 6, 'var(--green)', todayAnswered + '/' + dailyGoal) +
                 '<div>' +
                   '<div style="display:flex;align-items:center;gap:6px;font-weight:700;">' +
                     '<span style="color:var(--orange);display:inline-flex;">' + svgIcon('flame', 16) + '</span>' +
-                    '<span>' + streak.currentStreak + '-day streak</span>' +
+                    '<span>' + (streak.current || 0) + '-day streak</span>' +
                   '</div>' +
-                  '<div style="display:flex;align-items:center;gap:8px;color:var(--secondary-label);font-size:0.82rem;margin-top:2px;">' +
-                    '<span>Best ' + streak.longestStreak + 'd</span>' +
+                  '<div style="display:flex;align-items:center;gap:8px;color:var(--secondary-label);font-size:0.82rem;margin-top:3px;">' +
+                    '<span>Best ' + (streak.longest || 0) + 'd</span>' +
                     '<span>·</span>' +
                     '<span style="display:inline-flex;align-items:center;gap:3px;"><span style="color:var(--teal);display:inline-flex;">' + svgIcon('snowflake', 13) + '</span>' + freezeAvail + ' freeze</span>' +
                   '</div>' +
@@ -2155,10 +2155,11 @@
       '</div>';
     }).join('');
 
-    var calCells = (streak.calendar35 || []).map(function (day) {
-      var level = day.answered >= 15 ? 'level-3' : (day.answered >= 5 ? 'level-2' : (day.answered > 0 || day.classesDone > 0 ? 'level-1' : ''));
+    var calCells = (streak.grid35 || []).map(function (day) {
+      var cnt = day.count || 0;
+      var level = day.intensity ? ('level-' + day.intensity) : (cnt >= 15 ? 'level-3' : (cnt >= 5 ? 'level-2' : (cnt > 0 ? 'level-1' : '')));
       var cls = 'cal-day ' + level + (day.isFreeze ? ' is-freeze' : '') + (day.isToday ? ' is-today' : '');
-      return '<div class="' + cls + '" title="' + esc(day.dateKey + ': ' + day.answered + ' Qs') + '">' + (day.isFreeze ? '❄️' : '') + '</div>';
+      return '<div class="' + cls + '" title="' + esc((day.date || '') + ': ' + cnt + ' Qs') + '">' + (day.isFreeze ? '❄️' : '') + '</div>';
     }).join('');
 
     var examsHtml = (st.exams && st.exams.length)
@@ -2258,7 +2259,7 @@
       ctx.fillText(res.comparisonLine || '', 40, 185);
     } else {
       ctx.fillText('Exam Readiness: ' + readiness.score + '%', 40, 140);
-      ctx.fillText('Current Streak: ' + streak.currentStreak + ' days', 40, 185);
+      ctx.fillText('Current Streak: ' + (streak.current || 0) + ' days', 40, 185);
     }
     ctx.font = '18px -apple-system, sans-serif';
     ctx.fillText('Practice tool · Not affiliated with the Government of Alberta', 40, 355);

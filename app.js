@@ -1305,14 +1305,19 @@
               '<button type="button" class="btn btn-primary btn-block" id="cp-continue-btn">Continue</button>' +
             '</div>';
           $('#cp-continue-btn', sc).onclick = function () {
+            ls._inFollowup = false;
             ls.stepIndex++;
             renderLessonStep();
           };
         } else {
-          // Wrong: NEVER bounce back! Re-explain and ask a variant!
+          // Wrong: NEVER bounce back! Show the right answer, re-explain, and offer a follow-up or Continue
+          buttons.forEach(function (b) { b.disabled = true; });
           btn.classList.add('is-wrong');
           $('.option-icon', btn).textContent = '✕';
-          btn.disabled = true;
+          if (buttons[q.answer]) {
+            buttons[q.answer].classList.add('is-correct');
+            $('.option-icon', buttons[q.answer]).textContent = '✓';
+          }
           ls.streak = 0;
           ls.checksTotal++;
           C7.Audio.playWrong();
@@ -1320,21 +1325,25 @@
           var reExplain = step.reExplain || q.simple || q.explanation;
           typeTutorText($('#lesson-tutor-text', sc), 'Not quite — let\'s look at it another way: ' + reExplain);
 
-          // Offer a variant question from the same topic if available
-          var pool = (C7.Questions || []).filter(function (cand) { return cand.topic === ls.topicId && cand.id !== q.id; });
-          var variantQ = pool[Math.floor(Math.random() * pool.length)];
+          // Offer a variant question from the same topic if not already in a follow-up
+          var pool = !ls._inFollowup
+            ? (C7.Questions || []).filter(function (cand) { return cand.topic === ls.topicId && cand.id !== q.id; })
+            : [];
+          var variantQ = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
           fb.hidden = false;
           fb.innerHTML =
             '<div class="trap-callout" style="margin-bottom:12px;">' +
               '<strong>Let\'s lock this in:</strong> ' + esc(reExplain) +
             '</div>' +
-            (variantQ
-              ? '<button type="button" class="btn btn-secondary btn-block" id="cp-variant-btn">Try a quick follow-up check</button>'
-              : '<button type="button" class="btn btn-primary btn-block" id="cp-continue-btn">Got it, Continue</button>');
+            '<div class="btn-row">' +
+              (variantQ ? '<button type="button" class="btn btn-secondary" id="cp-variant-btn" style="flex:1;">Try Follow-Up Check</button>' : '') +
+              '<button type="button" class="btn btn-primary" id="cp-continue-btn" style="flex:1;">Continue</button>' +
+            '</div>';
 
           var vBtn = $('#cp-variant-btn', sc);
           if (vBtn && variantQ) {
             vBtn.onclick = function () {
+              ls._inFollowup = true;
               ls._activeCheckQ = variantQ;
               $('#cp-card', sc).outerHTML = renderCheckpointCard(
                 { heading: step.variantPrompt || 'Follow-up Check' },
@@ -1346,6 +1355,7 @@
           var cBtn = $('#cp-continue-btn', sc);
           if (cBtn) {
             cBtn.onclick = function () {
+              ls._inFollowup = false;
               ls.stepIndex++;
               renderLessonStep();
             };

@@ -770,6 +770,7 @@
         wrap.appendChild(fb);
         if (onComplete) onComplete({ passed: true, attempts: attempts + 1, usedVariant: true });
       });
+      grid.appendChild(btn);
     });
 
     rootEl.appendChild(wrap);

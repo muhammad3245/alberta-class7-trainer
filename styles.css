@@ -3,6 +3,22 @@
    Apple iOS 17 / ClearPay-inspired tokens, components, and 60fps animations
    ========================================================================== */
 
+@font-face {
+  font-family: 'SF Pro Display';
+  src: url('fonts/sf-pro-display-semibold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'SF Pro Rounded';
+  src: url('fonts/SF-Pro-Rounded-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Light Mode Tokens */
   --bg: #f2f2f7;
@@ -160,6 +176,22 @@ h1,
 h2,
 h3 {
   font-weight: 700;
+}
+
+h1,
+h2,
+h3,
+.top-bar-large-title,
+.ring-pct,
+.hero-verdict {
+  font-family: 'SF Pro Rounded', 'SF Pro Display', var(--font-sans);
+}
+
+.action-tile-title,
+.list-row-title,
+.btn,
+.badge {
+  font-family: 'SF Pro Display', var(--font-sans);
 }
 
 button,
@@ -1610,6 +1642,70 @@ a {
   .quiz-grid .explanation-box {
     margin-inline: 0;
   }
+}
+
+/* ==========================================================================
+   Interactive Labs, Demerit Meter, Checklists & Tool Chips
+   ========================================================================== */
+.demerit-meter {
+  width: 100%;
+  height: 12px;
+  background: var(--fill);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  position: relative;
+}
+
+.demerit-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  transition: width 0.35s var(--ease-out), background-color 0.25s ease;
+}
+
+.demerit-fill.is-warning {
+  background: var(--orange);
+}
+
+.demerit-fill.is-danger {
+  background: var(--red);
+}
+
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--fill-secondary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.checklist-item:active {
+  transform: scale(0.99);
+}
+
+.checklist-item.is-checked {
+  background: var(--green-tint);
+}
+
+.checklist-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--green);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.tool-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ==========================================================================

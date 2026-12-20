@@ -21,6 +21,9 @@
     currentTab: 'home',
     currentView: 'tab', // 'tab' | 'quiz' | 'result' | 'lesson' | 'subview'
     subview: null,
+    subviewBackTab: 'more',
+    demeritState: { license: 'gdl', selected: {} },
+    sandboxScenario: 'four_way_stop',
     toastTimer: null,
     typingTimer: null,
     undoTimer: null,
@@ -928,7 +931,7 @@
           '</div>' +
           (missedEntries.length
             ? '<div class="section-header"><h2 class="section-title">Recently Missed</h2></div>' +
-              '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;">' +
+              '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px;">' +
                 missedEntries.map(function (m) {
                   var q = questionById(m.qid);
                   if (!q) return '';
@@ -939,6 +942,29 @@
                 }).join('') +
               '</div>'
             : '') +
+          '<div class="section-header"><h2 class="section-title">Interactive Labs &amp; Tools</h2></div>' +
+          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:8px;">' +
+            '<button type="button" class="action-tile tile-pop home-lab-tile" data-sub="stopping-sim" style="padding:12px;">' +
+              iconBadge('custom', 'teal') +
+              '<span class="action-tile-title" style="font-size:0.9rem;">Stopping Lab</span>' +
+              '<span class="action-tile-meta">Speed &amp; ice distance</span>' +
+            '</button>' +
+            '<button type="button" class="action-tile tile-pop home-lab-tile" data-sub="demerit-calc" style="padding:12px;">' +
+              iconBadge('cram', 'red') +
+              '<span class="action-tile-title" style="font-size:0.9rem;">Demerit Calc</span>' +
+              '<span class="action-tile-meta">GDL 8 vs Full 15</span>' +
+            '</button>' +
+            '<button type="button" class="action-tile tile-pop home-lab-tile" data-sub="row-sandbox" style="padding:12px;">' +
+              iconBadge('review', 'blue') +
+              '<span class="action-tile-title" style="font-size:0.9rem;">Rule Sandbox</span>' +
+              '<span class="action-tile-meta">8 animated scenes</span>' +
+            '</button>' +
+            '<button type="button" class="action-tile tile-pop home-lab-tile" data-sub="registry-checklist" style="padding:12px;">' +
+              iconBadge('exam', 'green') +
+              '<span class="action-tile-title" style="font-size:0.9rem;">Exam Checklist</span>' +
+              '<span class="action-tile-meta">ID, fees &amp; pass rules</span>' +
+            '</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
@@ -972,6 +998,13 @@
       btn.onclick = function () {
         var q = questionById(btn.getAttribute('data-qid'));
         if (q) startQuizMode('practice', { queue: [q], title: 'Redo Missed Question' });
+      };
+    });
+
+    $$('.home-lab-tile', sc).forEach(function (btn) {
+      btn.onclick = function () {
+        C7.Audio.playTap();
+        openSubview(btn.getAttribute('data-sub'), 'home');
       };
     });
   }
@@ -1588,6 +1621,7 @@
       onRight: function () {
         sess.zenMode = !sess.zenMode;
         C7.State.setActiveSession(sess);
+        showToast(sess.zenMode ? 'Zen Mode On: timer & score hidden' : 'Zen Mode Off');
         renderQuizSession();
       },
       hideTabs: true
@@ -1686,7 +1720,7 @@
           '<span>Question ' + (sess.index + 1) + ' of ' + sess.queue.length + '</span>' +
           (!sess.zenMode && isExam
             ? '<span id="quiz-timer" class="tabular-nums">' + formatDuration(elapsedSec) + ' · ' + paceText + '</span>'
-            : (!sess.zenMode ? '<span>' + esc(topicById(q.topic).shortName) + '</span>' : '<span>Zen Mode</span>')) +
+            : (!sess.zenMode ? '<span>' + esc(topicById(q.topic).shortName) + '</span>' : '<span class="badge badge-purple">Zen Mode · Timer &amp; score hidden</span>')) +
         '</div>' +
       '</div>' +
       '<div class="card quiz-question-card" style="margin-top:10px;">' +
@@ -2321,6 +2355,9 @@
 
     var items = [
       { id: 'stopping-sim', icon: 'custom', color: 'teal', title: 'Stopping Distance Lab', sub: 'Live speed slider, road surface & Alberta zones' },
+      { id: 'demerit-calc', icon: 'cram', color: 'red', title: 'GDL & Demerit Calculator', sub: 'Tap infractions to check 8-demerit GDL vs 15-demerit limits' },
+      { id: 'row-sandbox', icon: 'review', color: 'blue', title: 'Intersection & Rule Sandbox', sub: 'Explore 8 animated right-of-way & parking scenarios' },
+      { id: 'registry-checklist', icon: 'exam', color: 'green', title: 'Exam Day Checklist', sub: 'Interactive ID, fee, vision & pass-rule prep list' },
       { id: 'flashcards', icon: 'flashcards', color: 'purple', title: 'Flashcards', sub: '3D flip decks for road signs & key rules' },
       { id: 'browser', icon: 'browser', color: 'blue', title: 'Question Browser', sub: 'Search all 260 questions & view attempt history' },
       { id: 'custom-builder', icon: 'custom', color: 'teal', title: 'Custom Quiz Builder', sub: 'Pick topics, difficulty, count & saved presets' },
@@ -2401,17 +2438,26 @@
     }
   }
 
-  function openSubview(name) {
+  function openSubview(name, fromTab) {
     UI.currentView = 'subview';
     UI.subview = name;
+    UI.subviewBackTab = fromTab || 'more';
     renderCurrentView();
     global.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function renderSubview() {
     var name = UI.subview;
-    var backOpts = { leftLabel: 'More', onLeft: function () { setActiveTab('more'); }, hideTabs: true };
+    var backTab = UI.subviewBackTab === 'home' ? 'home' : 'more';
+    var backOpts = {
+      leftLabel: backTab === 'home' ? 'Home' : 'More',
+      onLeft: function () { setActiveTab(backTab); },
+      hideTabs: true
+    };
     if (name === 'stopping-sim') return renderStoppingSim(backOpts);
+    if (name === 'registry-checklist') return renderRegistryChecklist(backOpts);
+    if (name === 'demerit-calc') return renderDemeritCalc(backOpts);
+    if (name === 'row-sandbox') return renderRowSandbox(backOpts);
     if (name === 'flashcards') return renderFlashcards(backOpts);
     if (name === 'browser') return renderQuestionBrowser(backOpts);
     if (name === 'custom-builder') return renderCustomBuilder(backOpts);
@@ -2568,6 +2614,249 @@
         updateSimDOM();
       };
     });
+  }
+
+  var CHECKLIST_KEY = 'c7checklist_v1';
+  var REGISTRY_CHECKLIST_ITEMS = [
+    { id: 'id', text: 'Valid government-issued photo ID (plus birth certificate/passport if needed)' },
+    { id: 'guardian', text: 'Parent or legal guardian signature (required if under 18)' },
+    { id: 'payment', text: 'Payment ready: $5 knowledge test fee + registry service fee (capped at $12.60)' },
+    { id: 'vision', text: 'Glasses or contact lenses (if needed for the registry vision screening)' },
+    { id: 'retake', text: 'Know the 1-attempt-per-day rule after a fail' },
+    { id: 'goal', text: 'Goal check: 25/30 (83%) to pass, auto-stops at 25✓ or 6✕' }
+  ];
+
+  function loadChecklistState() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(CHECKLIST_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveChecklistState(state) {
+    try {
+      if (global.localStorage) global.localStorage.setItem(CHECKLIST_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function renderRegistryChecklist(backOpts) {
+    setHeader(Object.assign({ title: 'Exam Day Checklist' }, backOpts));
+    var checkedMap = loadChecklistState();
+    var total = REGISTRY_CHECKLIST_ITEMS.length;
+    var doneCount = REGISTRY_CHECKLIST_ITEMS.filter(function (it) { return !!checkedMap[it.id]; }).length;
+    var pct = Math.round((doneCount / total) * 100);
+
+    var sc = $('#screen-container');
+    sc.innerHTML =
+      '<div class="card card-padded" style="margin-bottom:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">' +
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            iconBadge('exam', 'green') +
+            '<div>' +
+              '<h3 style="margin:0;">Registry Prep Progress</h3>' +
+              '<p style="color:var(--secondary-label);font-size:0.84rem;margin:2px 0 0;">Saved automatically for your Alberta registry visit.</p>' +
+            '</div>' +
+          '</div>' +
+          '<span id="chk-badge" class="badge ' + (doneCount === total ? 'badge-green' : 'badge-blue') + ' tabular-nums">' + doneCount + '/' + total + '</span>' +
+        '</div>' +
+        '<div class="progress-bar" style="height:10px;margin-bottom:6px;">' +
+          '<div id="chk-progress-fill" class="progress-fill" style="width:' + pct + '%;background:' + (doneCount === total ? 'var(--green)' : 'var(--blue)') + ';transition:width 0.25s ease;"></div>' +
+        '</div>' +
+        '<div id="chk-status-text" style="font-size:0.82rem;color:var(--secondary-label);">' +
+          (doneCount === total ? 'All set! You are ready for the Alberta Class 7 knowledge test.' : (total - doneCount) + ' item' + (total - doneCount === 1 ? '' : 's') + ' remaining') +
+        '</div>' +
+      '</div>' +
+      '<div class="list-group" style="margin-bottom:14px;">' +
+        REGISTRY_CHECKLIST_ITEMS.map(function (it, idx) {
+          var isDone = !!checkedMap[it.id];
+          return '<label class="list-row chk-item-row" data-id="' + esc(it.id) + '" style="cursor:pointer;align-items:flex-start;gap:12px;">' +
+            '<input type="checkbox" class="chk-box" data-id="' + esc(it.id) + '" ' + (isDone ? 'checked' : '') + ' style="width:20px;height:20px;margin-top:2px;accent-color:var(--green);flex-shrink:0;cursor:pointer;">' +
+            '<span class="list-row-main">' +
+              '<span class="list-row-title" style="' + (isDone ? 'text-decoration:line-through;color:var(--secondary-label);' : '') + '">' + (idx + 1) + '. ' + esc(it.text) + '</span>' +
+            '</span>' +
+          '</label>';
+        }).join('') +
+      '</div>' +
+      '<button type="button" class="btn btn-secondary btn-block" id="chk-reset-btn">Reset Checklist</button>';
+
+    $$('.chk-box', sc).forEach(function (box) {
+      box.onchange = function () {
+        C7.Audio.playTap();
+        var next = loadChecklistState();
+        next[box.getAttribute('data-id')] = box.checked;
+        saveChecklistState(next);
+        renderRegistryChecklist(backOpts);
+      };
+    });
+
+    $('#chk-reset-btn', sc).onclick = function () {
+      C7.Audio.playTap();
+      saveChecklistState({});
+      showToast('Checklist reset');
+      renderRegistryChecklist(backOpts);
+    };
+  }
+
+  var DEMERIT_INFRACTIONS = [
+    { id: 'distracted', title: 'Distracted driving', detail: '~$390 fine + 3 demerits', demerits: 3, zeroAlcohol: false },
+    { id: 'speeding', title: 'Speeding 16–30 km/h over', detail: '3 demerits', demerits: 3, zeroAlcohol: false },
+    { id: 'school_bus', title: 'Failing to stop for school bus', detail: '6 demerits', demerits: 6, zeroAlcohol: false },
+    { id: 'red_light', title: 'Running red light', detail: '3 demerits', demerits: 3, zeroAlcohol: false },
+    { id: 'tailgating', title: 'Following too closely', detail: '4 demerits', demerits: 4, zeroAlcohol: false },
+    { id: 'passing', title: 'Improper passing', detail: '3 demerits', demerits: 3, zeroAlcohol: false },
+    { id: 'zero_alcohol', title: 'GDL Zero Alcohol', detail: '30-day suspension + 7-day vehicle seizure', demerits: 0, zeroAlcohol: true }
+  ];
+
+  function renderDemeritCalc(backOpts) {
+    setHeader(Object.assign({ title: 'GDL & Demerit Calculator' }, backOpts));
+    var ds = UI.demeritState || { license: 'gdl', selected: {} };
+    UI.demeritState = ds;
+    var isGdl = ds.license === 'gdl';
+    var limit = isGdl ? 8 : 15;
+    var totalDemerits = 0;
+    var hasZeroAlcohol = false;
+
+    DEMERIT_INFRACTIONS.forEach(function (inf) {
+      if (ds.selected[inf.id]) {
+        totalDemerits += inf.demerits;
+        if (inf.zeroAlcohol) hasZeroAlcohol = true;
+      }
+    });
+
+    var pct = Math.min(100, Math.round((totalDemerits / limit) * 100));
+    var isSuspended = totalDemerits >= limit || (isGdl && hasZeroAlcohol);
+    var barColor = isSuspended ? 'var(--red)' : (totalDemerits >= limit - 2 ? 'var(--orange)' : 'var(--blue)');
+
+    var sc = $('#screen-container');
+    sc.innerHTML =
+      '<div class="card card-padded" style="margin-bottom:14px;">' +
+        '<div class="segmented-control" id="demerit-license-ctrl" style="margin-bottom:14px;">' +
+          '<button type="button" class="segment-btn ' + (isGdl ? 'is-active' : '') + '" data-lic="gdl">Class 7 GDL (8 limit)</button>' +
+          '<button type="button" class="segment-btn ' + (!isGdl ? 'is-active' : '') + '" data-lic="full">Full Class 5 (15 limit)</button>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">' +
+          '<span style="font-weight:600;font-size:0.95rem;">Active Demerit Points</span>' +
+          '<span class="tabular-nums" style="font-weight:800;font-size:1.5rem;color:' + (isSuspended ? 'var(--red)' : 'var(--label)') + ';">' + totalDemerits + ' <span style="font-size:0.9rem;color:var(--secondary-label);font-weight:600;">/ ' + limit + '</span></span>' +
+        '</div>' +
+        '<div class="progress-bar" style="height:12px;margin-bottom:10px;">' +
+          '<div class="progress-fill" style="width:' + pct + '%;background:' + barColor + ';transition:width 0.25s ease;"></div>' +
+        '</div>' +
+        (isSuspended
+          ? '<div style="padding:12px;border-radius:12px;background:rgba(255,59,48,0.14);border:1px solid rgba(255,59,48,0.4);color:var(--label);font-size:0.88rem;line-height:1.45;">' +
+              '<strong>⚠ Suspension Triggered:</strong> ' +
+              (isGdl && hasZeroAlcohol
+                ? 'GDL Zero Alcohol violation triggers an immediate 30-day suspension + 7-day vehicle seizure' + (totalDemerits >= limit ? ' (plus ' + totalDemerits + ' demerit points).' : '.')
+                : 'You reached ' + totalDemerits + ' demerits (limit ' + limit + ' for ' + (isGdl ? 'Class 7 GDL' : 'Full Class 5') + ').') +
+            '</div>'
+          : '<p style="font-size:0.84rem;color:var(--secondary-label);margin:0;">Tap infractions below to simulate how quickly ' + (isGdl ? 'GDL' : 'Class 5') + ' demerit points add up.</p>') +
+      '</div>' +
+      '<div style="display:grid;gap:10px;margin-bottom:14px;">' +
+        DEMERIT_INFRACTIONS.map(function (inf) {
+          var active = !!ds.selected[inf.id];
+          return '<button type="button" class="card card-padded demerit-card" data-id="' + esc(inf.id) + '" style="text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;border:2px solid ' + (active ? 'var(--red)' : 'transparent') + ';background:' + (active ? 'rgba(255,59,48,0.08)' : 'var(--card)') + ';">' +
+            '<div>' +
+              '<div style="font-weight:600;font-size:0.95rem;">' + esc(inf.title) + '</div>' +
+              '<div style="font-size:0.82rem;color:var(--secondary-label);margin-top:2px;">' + esc(inf.detail) + '</div>' +
+            '</div>' +
+            '<span class="badge ' + (active ? 'badge-red' : 'badge-neutral') + ' tabular-nums">' + (inf.zeroAlcohol ? 'Zero Tol.' : '+' + inf.demerits + ' pts') + '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<button type="button" class="btn btn-secondary btn-block" id="demerit-reset-btn">Clear Selection</button>';
+
+    $$('#demerit-license-ctrl .segment-btn', sc).forEach(function (btn) {
+      btn.onclick = function () {
+        C7.Audio.playTap();
+        UI.demeritState.license = btn.getAttribute('data-lic');
+        renderDemeritCalc(backOpts);
+      };
+    });
+
+    $$('.demerit-card', sc).forEach(function (card) {
+      card.onclick = function () {
+        C7.Audio.playTap();
+        var id = card.getAttribute('data-id');
+        UI.demeritState.selected[id] = !UI.demeritState.selected[id];
+        renderDemeritCalc(backOpts);
+      };
+    });
+
+    $('#demerit-reset-btn', sc).onclick = function () {
+      C7.Audio.playTap();
+      UI.demeritState.selected = {};
+      renderDemeritCalc(backOpts);
+    };
+  }
+
+  var SANDBOX_SCENARIOS = [
+    { key: 'four_way_stop', label: '4-Way Stop', scenarioId: 'four_way_stop' },
+    { key: 'right_on_red', label: 'Right on Red', scenarioId: 'right_on_red' },
+    { key: 'left_turn_yield', label: 'Left Turn Yield', scenarioId: 'unprotected_left' },
+    { key: 'roundabout', label: 'Roundabout', scenarioId: 'roundabout' },
+    { key: 'school_bus', label: 'School Bus', scenarioId: 'school_bus' },
+    { key: 'emergency_vehicle', label: 'Emergency', scenarioId: 'emergency_vehicle' },
+    { key: 'zipper_merge', label: 'Zipper Merge', scenarioId: 'zipper_merge' },
+    { key: 'hill_parking', label: 'Hill Parking', scenarioId: 'curb_parking' }
+  ];
+
+  function renderRowSandbox(backOpts) {
+    setHeader(Object.assign({ title: 'Intersection & Rule Sandbox' }, backOpts));
+    var activeKey = UI.sandboxScenario || 'four_way_stop';
+    var entry = SANDBOX_SCENARIOS[0];
+    for (var i = 0; i < SANDBOX_SCENARIOS.length; i++) {
+      if (SANDBOX_SCENARIOS[i].key === activeKey) {
+        entry = SANDBOX_SCENARIOS[i];
+        break;
+      }
+    }
+    var scen = C7.Scenarios && (C7.Scenarios[entry.key] || C7.Scenarios[entry.scenarioId]);
+
+    var sc = $('#screen-container');
+    sc.innerHTML =
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
+        SANDBOX_SCENARIOS.map(function (s) {
+          var isAct = s.key === entry.key;
+          return '<button type="button" class="btn btn-sm ' + (isAct ? 'btn-primary' : 'btn-neutral') + ' sandbox-chip" data-key="' + esc(s.key) + '">' + esc(s.label) + '</button>';
+        }).join('') +
+      '</div>' +
+      '<div class="card card-padded" style="margin-bottom:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">' +
+          '<h3 style="margin:0;">' + esc(scen ? scen.title : entry.label) + '</h3>' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="sandbox-replay-btn">↻ Replay</button>' +
+        '</div>' +
+        '<div id="sandbox-stage" style="margin-bottom:14px;"></div>' +
+        '<div style="padding:12px;border-radius:12px;background:var(--fill-secondary);">' +
+          '<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--blue);margin-bottom:4px;">Plain-English Rule</div>' +
+          '<p style="margin:0;font-size:0.92rem;line-height:1.5;color:var(--label);">' + esc(scen ? scen.caption : 'Scenario unavailable.') + '</p>' +
+        '</div>' +
+      '</div>';
+
+    var stageEl = $('#sandbox-stage', sc);
+    if (scen && stageEl) {
+      scen.render(stageEl);
+    }
+
+    $$('.sandbox-chip', sc).forEach(function (chip) {
+      chip.onclick = function () {
+        C7.Audio.playTap();
+        UI.sandboxScenario = chip.getAttribute('data-key');
+        renderRowSandbox(backOpts);
+      };
+    });
+
+    var replayBtn = $('#sandbox-replay-btn', sc);
+    if (replayBtn) {
+      replayBtn.onclick = function () {
+        C7.Audio.playTap();
+        if (scen && stageEl) {
+          stageEl.innerHTML = '';
+          scen.render(stageEl);
+        }
+      };
+    }
   }
 
   function renderFlashcards(backOpts) {
@@ -2922,7 +3211,7 @@
       '<div class="list-group" style="margin-bottom:14px;">' +
         renderToggleRow('set-sound', 'Sound Effects', !!s.sound) +
         renderToggleRow('set-haptics', 'Haptic Vibration', !!s.haptics) +
-        renderToggleRow('set-zen', 'Zen Mode Default', !!s.zenMode) +
+        renderToggleRow('set-zen', 'Zen Mode Default', !!s.zenMode, 'Hides timer, pace & score during quizzes to reduce test anxiety') +
         renderToggleRow('set-autoadv', 'Auto-Advance Correct (Practice)', !!s.autoAdvance) +
       '</div>' +
       '<div class="card card-padded" style="margin-bottom:14px;">' +
@@ -2972,9 +3261,12 @@
     $('#set-reset', sc).onclick = resetStatsConfirm;
   }
 
-  function renderToggleRow(id, label, checked) {
+  function renderToggleRow(id, label, checked, subtitle) {
     return '<label class="list-row" style="cursor:pointer;">' +
-      '<span class="list-row-main"><span class="list-row-title">' + esc(label) + '</span></span>' +
+      '<span class="list-row-main">' +
+        '<span class="list-row-title">' + esc(label) + '</span>' +
+        (subtitle ? '<span class="list-row-subtitle">' + esc(subtitle) + '</span>' : '') +
+      '</span>' +
       '<span class="ios-switch"><input type="checkbox" id="' + id + '" ' + (checked ? 'checked' : '') + '><span class="ios-switch-track"><span class="ios-switch-thumb"></span></span></span>' +
     '</label>';
   }

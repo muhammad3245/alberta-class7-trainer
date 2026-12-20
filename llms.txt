@@ -1,0 +1,34 @@
+# Alberta Class 7 Trainer (iOS Edition)
+
+> Free interactive Alberta Class 7 learner's knowledge test trainer in an Apple iOS design.
+
+- **Live URL:** https://albertaclass7.vercel.app
+- **GitHub Repository:** https://github.com/muhammad3245/alberta-class7-trainer
+
+## Overview
+
+Alberta Class 7 Trainer is a zero-dependency, client-side web application designed to help learners prepare for the Alberta Class 7 (Learner's) Driver's Knowledge Test. It combines a 260+ handbook-aligned question bank, 9 guided interactive lessons, animated road scenarios, and an adaptive readiness engine inside an Apple iOS-inspired interface.
+
+## Study Modes (5 Modes)
+
+1. **Exam Simulation:** Exact 30-question timed test mirroring the Alberta registry exam (passing score: 25/30).
+2. **Smart Mode:** Adaptive queue prioritizing missed, flagged, guessed, and weakest-topic questions.
+3. **Practice Mode:** Untimed topic-by-topic practice with instant explanations, read-aloud support, and 5-second undo.
+4. **Sign Flashcards:** 3D flip flashcards covering Alberta regulatory, warning, construction, and school/playground signs.
+5. **Timed / Rapid Fire:** High-tempo drill for building recall speed under pressure.
+
+## Question Bank & Class Mode
+
+- **260+ Questions:** Covering all 9 core Alberta Driver's Guide topics (Road Signs, Intersections & Right-of-Way, Speed & Following Distance, GDL Rules & Restrictions, Impaired Driving & Zero Tolerance, School Buses & Emergency Vehicles, Winter & Adverse Conditions, Highway & Merging, Parking & Signals).
+- **Class Mode:** 9 structured, interactive lessons with inline knowledge checks, key takeaways, and mid-lesson resume.
+
+## Interactive Labs & Tools
+
+- **Animated Road Scenarios:** Visual right-of-way, intersection, and merging simulations.
+- **GDL Demerit & Fee Reference:** Clear breakdown of the 8-demerit GDL suspension threshold, minimum age 14 requirement, and $5 + capped $12.60 registry test fee.
+- **Sign Gallery:** Searchable SVG catalog of official-style Alberta road signs.
+- **Printable Cheat Sheet:** Clean black-on-white study summary formatted for printing.
+
+## Disclaimer
+
+Practice tool for the Alberta Class 7 knowledge test. Not affiliated with the Government of Alberta.

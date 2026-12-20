@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://albertaclass7.vercel.app/sitemap.xml

@@ -37,7 +37,10 @@
     browserFilter: { query: '', topic: 'all', pool: 'all' },
     quickSpotter: { qId: null, chosen: null, answered: false, sessionCorrect: 0, sessionTotal: 0 },
     stoppingSim: { speed: 50, surface: 'dry' },
-    tipIndex: 0
+    tipIndex: 0,
+    isSpeaking: false,
+    speakingQId: null,
+    hudUpdated: false
   };
 
   /* --------------------------------------------------------------------------
@@ -1571,6 +1574,7 @@
       startedAt: Date.now(),
       zenMode: !!(st.settings && st.settings.zenMode),
       consecutiveTopicMisses: {},
+      sessionStreak: 0,
       finishedEarly: false
     };
     C7.State.setActiveSession(session);
@@ -1606,12 +1610,29 @@
       return;
     }
 
+    if (UI.isSpeaking && UI.speakingQId && UI.speakingQId !== qId) {
+      C7.Speech.stop();
+      UI.isSpeaking = false;
+      UI.speakingQId = null;
+    }
+
     var st = C7.State.get();
     var isExam = sess.mode === 'exam';
     var isCram = sess.mode === 'cram';
     var resp = sess.responses[qId];
     var isFlagged = sess.flags.indexOf(qId) !== -1 || C7.State.isFlagged(qId);
     var isBookmarked = C7.State.isBookmarked(qId);
+
+    var correctCount = 0;
+    var wrongCount = 0;
+    sess.queue.forEach(function (id) {
+      var r = sess.responses[id];
+      if (r) {
+        if (r.isCorrect) correctCount++;
+        else wrongCount++;
+      }
+    });
+    var sessionStreak = sess.sessionStreak || 0;
 
     setHeader({
       title: sess.title || 'Quiz',
@@ -1627,22 +1648,79 @@
       hideTabs: true
     });
 
-    // Progress header
+    // Progress header (segmented color-coded cells when <= 30 questions)
     var progressHtml = '';
-    if (isExam) {
+    if (sess.queue.length <= 30) {
       var cells = sess.queue.map(function (id, idx) {
+        var r = sess.responses[id];
+        var flaggedCell = sess.flags.indexOf(id) !== -1 || C7.State.isFlagged(id);
         var cls = 'progress-cell';
-        if (idx === sess.index) cls += ' is-current';
-        else if (sess.responses[id]) cls += ' is-answered';
-        if (sess.flags.indexOf(id) !== -1) cls += ' is-flagged';
-        return '<span class="' + cls + '" style="flex:1;height:6px;border-radius:3px;background:' +
-          (idx === sess.index ? 'var(--blue)' : (sess.responses[id] ? 'var(--green)' : 'var(--fill)')) + ';"></span>';
+        var bg = 'var(--fill)';
+        var extraStyle = '';
+        if (sess.zenMode) {
+          if (idx === sess.index) { cls += ' is-current'; bg = 'var(--blue)'; }
+          else if (r) { cls += ' is-answered'; bg = 'rgba(0,122,255,0.45)'; }
+        } else {
+          if (idx === sess.index) { cls += ' is-current'; bg = 'var(--blue)'; }
+          else if (r && r.isCorrect) { cls += ' is-correct'; bg = 'var(--green)'; }
+          else if (r && !r.isCorrect) { cls += ' is-wrong'; bg = 'var(--red)'; }
+          if (flaggedCell) {
+            cls += ' is-flagged';
+            extraStyle = 'box-shadow:0 0 0 1.5px var(--orange);';
+          }
+        }
+        return '<span class="' + cls + '" style="flex:1;height:6px;border-radius:3px;background:' + bg + ';' + extraStyle + '"></span>';
       }).join('');
       progressHtml = '<div style="display:flex;gap:3px;margin-bottom:8px;">' + cells + '</div>';
     } else {
       var pct = Math.round(((sess.index + (resp ? 1 : 0)) / sess.queue.length) * 100);
       progressHtml = '<div class="progress-bar" style="margin-bottom:8px;"><div class="progress-fill" style="width:' + pct + '%;"></div></div>';
     }
+
+    // Live Quiz HUD (hidden in Zen Mode)
+    var hudHtml = '';
+    if (!sess.zenMode) {
+      var hudPopCls = UI.hudUpdated ? ' is-updated' : '';
+      var correctLabel = isExam ? ('✓ ' + correctCount + '/25 to pass') : ('✓ ' + correctCount + ' Correct');
+      var wrongLabel = isExam ? ('✕ ' + wrongCount + '/6 limit') : ('✕ ' + wrongCount + ' Wrong');
+      var wrongPillCls = ((isExam && wrongCount >= 4) || (!isExam && wrongCount > 0)) ? 'hud-pill-red' : 'hud-pill-orange';
+      var failPipsHtml = '';
+      if (isExam) {
+        failPipsHtml = '<span class="fail-pips" aria-label="' + wrongCount + ' of 6 wrong answers used">';
+        for (var p = 0; p < 6; p++) {
+          failPipsHtml += '<span class="fail-pip' + (p < wrongCount ? ' is-used' : '') + '"></span>';
+        }
+        failPipsHtml += '</span>';
+      }
+      var streakHtml = sessionStreak >= 2
+        ? '<span class="hud-pill hud-pill-orange' + hudPopCls + '">🔥 ' + sessionStreak + ' in a row</span>'
+        : '';
+      var mapBtnHtml = '<button type="button" class="hud-pill hud-pill-blue" id="quiz-map-btn" aria-label="Open question map">⊞ Grid / Map</button>';
+
+      var examBannerHtml = '';
+      if (isExam) {
+        if (wrongCount === 5) {
+          examBannerHtml += '<div class="hud-pill hud-pill-red hud-pill-pulse" style="width:100%;justify-content:center;">🚨 Final warning: 1 more wrong answer ends the exam!</div>';
+        } else if (wrongCount === 4) {
+          examBannerHtml += '<div class="hud-pill hud-pill-red hud-pill-pulse" style="width:100%;justify-content:center;">⚠️ Careful: 2 wrong answers left before exam auto-fails at 6!</div>';
+        }
+        if (correctCount >= 22 && correctCount < 25) {
+          examBannerHtml += '<div class="hud-pill hud-pill-green" style="width:100%;justify-content:center;">🎯 Almost there: ' + (25 - correctCount) + ' more correct to pass!</div>';
+        }
+      }
+
+      hudHtml =
+        '<div class="quiz-hud">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">' +
+            '<span class="hud-pill hud-pill-green' + hudPopCls + '">' + correctLabel + '</span>' +
+            '<span class="hud-pill ' + wrongPillCls + hudPopCls + '">' + wrongLabel + failPipsHtml + '</span>' +
+            streakHtml +
+          '</div>' +
+          mapBtnHtml +
+          examBannerHtml +
+        '</div>';
+    }
+    UI.hudUpdated = false;
 
     var elapsedSec = Math.floor((Date.now() - sess.startedAt) / 1000);
     var paceText = '';
@@ -1723,6 +1801,7 @@
             : (!sess.zenMode ? '<span>' + esc(topicById(q.topic).shortName) + '</span>' : '<span class="badge badge-purple">Zen Mode · Timer &amp; score hidden</span>')) +
         '</div>' +
       '</div>' +
+      hudHtml +
       '<div class="card quiz-question-card" style="margin-top:10px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
@@ -1730,7 +1809,7 @@
             '<span title="Difficulty ' + q.difficulty + '/3" aria-label="Difficulty ' + q.difficulty + ' of 3">' + diffDots + '</span>' +
           '</div>' +
           '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="btn btn-ghost btn-sm" id="quiz-speak-btn" aria-label="Read question aloud">🔊</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="quiz-speak-btn" aria-label="Read question aloud" aria-pressed="' + (UI.isSpeaking ? 'true' : 'false') + '">' + (UI.isSpeaking ? '⏹' : '🔊') + '</button>' +
             '<button type="button" class="btn btn-ghost btn-sm" id="quiz-flag-btn" aria-label="Flag question">' + (isFlagged ? '🚩' : '⚐') + '</button>' +
             '<button type="button" class="btn btn-ghost btn-sm" id="quiz-bm-btn" aria-label="Bookmark question">' + (isBookmarked ? '★' : '☆') + '</button>' +
           '</div>' +
@@ -1779,10 +1858,64 @@
       };
     }
 
+    // Question Map sheet
+    var mapBtn = $('#quiz-map-btn', sc);
+    if (mapBtn) {
+      mapBtn.onclick = function () {
+        var gridHtml = '<div class="qmap-grid">' +
+          sess.queue.map(function (id, idx) {
+            var r = sess.responses[id];
+            var flaggedCell = sess.flags.indexOf(id) !== -1 || C7.State.isFlagged(id);
+            var cls = 'qmap-cell';
+            var mark = '';
+            if (idx === sess.index) cls += ' is-current';
+            if (r && r.isCorrect) { cls += ' is-correct'; mark = '✓'; }
+            else if (r && !r.isCorrect) { cls += ' is-wrong'; mark = '✕'; }
+            if (flaggedCell) { cls += ' is-flagged'; if (!mark) mark = '🚩'; }
+            return '<button type="button" class="' + cls + '" data-qidx="' + idx + '" aria-label="Question ' + (idx + 1) + '">' +
+              '<span>' + (idx + 1) + '</span>' +
+              (mark ? '<span style="font-size:0.7rem;line-height:1;">' + mark + '</span>' : '') +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<p style="color:var(--secondary-label);font-size:0.82rem;margin-top:12px;">Tap any number to jump straight to that question.</p>';
+        openSheet('Question Map (' + sess.queue.length + ')', gridHtml, function (body) {
+          $$('.qmap-cell', body).forEach(function (cell) {
+            cell.onclick = function () {
+              sess.index = Number(cell.getAttribute('data-qidx'));
+              C7.State.setActiveSession(sess);
+              closeSheet();
+              renderQuizSession();
+            };
+          });
+        });
+      };
+    }
+
     // Controls
-    $('#quiz-speak-btn', sc).onclick = function () {
-      var text = q.q + '. ' + q.options.map(function (o, i) { return letters[i] + ': ' + o; }).join('. ');
-      C7.Speech.speak(text, (st.settings && st.settings.readAloudSpeed) || 1);
+    var speakBtn = $('#quiz-speak-btn', sc);
+    speakBtn.onclick = function () {
+      var activeSpeaking = UI.isSpeaking && (typeof global.speechSynthesis === 'undefined' || global.speechSynthesis.speaking);
+      if (activeSpeaking) {
+        C7.Speech.stop();
+        UI.isSpeaking = false;
+        UI.speakingQId = null;
+        speakBtn.textContent = '🔊';
+        speakBtn.setAttribute('aria-pressed', 'false');
+        showToast('Stopped reading');
+      } else {
+        var text = q.q + '. ' + q.options.map(function (o, i) { return letters[i] + ': ' + o; }).join('. ');
+        var ok = C7.Speech.speak(text, (st.settings && st.settings.readAloudSpeed) || 1);
+        if (ok) {
+          UI.isSpeaking = true;
+          UI.speakingQId = q.id;
+          speakBtn.textContent = '⏹';
+          speakBtn.setAttribute('aria-pressed', 'true');
+          showToast('Reading question aloud...');
+        } else {
+          showToast('Read-aloud not supported on this browser');
+        }
+      }
     };
     $('#quiz-flag-btn', sc).onclick = function () {
       C7.State.toggleFlag(q.id);
@@ -1838,6 +1971,10 @@
     var undoBtn = $('#quiz-undo-btn', sc);
     if (undoBtn && UI.lastQuizSnapshot) {
       undoBtn.onclick = function () {
+        var prev = sess.responses[q.id];
+        if (prev && prev.isCorrect) {
+          sess.sessionStreak = Math.max(0, (sess.sessionStreak || 0) - 1);
+        }
         C7.State.undoLastAnswer(UI.lastQuizSnapshot);
         UI.lastQuizSnapshot = null;
         delete sess.responses[q.id];
@@ -1899,6 +2036,14 @@
     } else {
       C7.State.recordAnswer(q.id, isCorrect, { mode: sess.mode });
     }
+
+    var prevResp = sess.responses[q.id];
+    if (!prevResp) {
+      sess.sessionStreak = isCorrect ? ((sess.sessionStreak || 0) + 1) : 0;
+    } else if (!isCorrect) {
+      sess.sessionStreak = 0;
+    }
+    UI.hudUpdated = true;
 
     sess.responses[q.id] = { chosen: chosenIdx, isCorrect: isCorrect, tagged: null };
 
@@ -1995,6 +2140,11 @@
 
   function finishQuizSession(sess) {
     clearInterval(UI.quizTimerInterval);
+    if (UI.isSpeaking) {
+      C7.Speech.stop();
+      UI.isSpeaking = false;
+      UI.speakingQId = null;
+    }
     var totalAnswered = Object.keys(sess.responses).length;
     var correct = 0;
     var wrong = 0;

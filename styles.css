@@ -992,6 +992,7 @@ a {
 
 .quiz-question-card {
   padding: 18px 16px;
+  animation: quizCardIn 0.24s var(--ease-out) both;
 }
 
 .quiz-sign-wrap {
@@ -1706,6 +1707,206 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* ==========================================================================
+   Live Quiz HUD, Fail-Limit Meter, Question Map Grid & Card Transitions
+   ========================================================================== */
+.quiz-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 12px;
+}
+
+.hud-pill {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 9999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--label);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.16s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+button.hud-pill {
+  cursor: pointer;
+}
+
+button.hud-pill:active {
+  transform: scale(0.96);
+}
+
+.hud-pill-green {
+  background: var(--green-tint);
+  border-color: rgba(52, 199, 89, 0.34);
+  color: var(--green);
+}
+
+.hud-pill-red {
+  background: var(--red-tint);
+  border-color: rgba(255, 59, 48, 0.36);
+  color: var(--red);
+}
+
+.hud-pill-orange {
+  background: var(--orange-tint);
+  border-color: rgba(255, 149, 0, 0.36);
+  color: var(--orange);
+}
+
+.hud-pill-blue {
+  background: var(--blue-tint);
+  border-color: rgba(0, 122, 255, 0.34);
+  color: var(--blue);
+}
+
+.hud-pill-pulse {
+  animation: dangerPulse 1.6s ease-in-out infinite;
+}
+
+.hud-pill.is-updated {
+  animation: hudPop 0.28s var(--ease-spring);
+}
+
+.fail-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+}
+
+.fail-pip,
+.fail-pips > span {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  transition: background-color 0.2s ease, transform 0.2s var(--ease-spring);
+}
+
+.fail-pip.is-used,
+.fail-pips > .is-used {
+  background: var(--red);
+  transform: scaleY(1.1);
+}
+
+.hud-pill-orange .fail-pip.is-used,
+.hud-pill-orange .fail-pips > .is-used,
+.fail-pip.is-used.is-warn,
+.fail-pips > .is-used.is-warn {
+  background: var(--orange);
+}
+
+.qmap-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.qmap-cell {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--card-border);
+  background: var(--fill-secondary);
+  color: var(--label);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-spring), background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.qmap-cell:active {
+  transform: scale(0.94);
+}
+
+.qmap-cell.is-answered {
+  background: var(--blue-tint);
+  border-color: rgba(0, 122, 255, 0.36);
+  color: var(--blue);
+}
+
+.qmap-cell.is-correct {
+  background: var(--green-tint);
+  border-color: rgba(52, 199, 89, 0.45);
+  color: var(--green);
+}
+
+.qmap-cell.is-wrong {
+  background: var(--red-tint);
+  border-color: rgba(255, 59, 48, 0.45);
+  color: var(--red);
+}
+
+.qmap-cell.is-flagged {
+  border-color: var(--orange);
+}
+
+.qmap-cell.is-flagged::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.qmap-cell.is-current {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+  border-color: var(--blue);
+  box-shadow: var(--shadow-sm);
+}
+
+@keyframes dangerPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.28);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 59, 48, 0);
+    transform: scale(1.02);
+  }
+}
+
+@keyframes quizCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hudPop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* ==========================================================================

@@ -31,7 +31,10 @@
     onboardingStep: 0,
     onboardingDraft: null,
     flashcardState: null,
-    browserFilter: { query: '', topic: 'all', pool: 'all' }
+    browserFilter: { query: '', topic: 'all', pool: 'all' },
+    quickSpotter: { qId: null, chosen: null, answered: false, sessionCorrect: 0, sessionTotal: 0 },
+    stoppingSim: { speed: 50, surface: 'dry' },
+    tipIndex: 0
   };
 
   /* --------------------------------------------------------------------------
@@ -233,7 +236,7 @@
       '<div class="ring-wrap" style="width:' + size + 'px;height:' + size + 'px;">' +
         '<svg class="ring-svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true">' +
           '<circle class="ring-bg" cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" stroke-width="' + strokeWidth + '"></circle>' +
-          '<circle class="ring-progress" cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" stroke-width="' + strokeWidth + '" stroke="' + (colorVar || 'var(--blue)') + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '"></circle>' +
+          '<circle class="ring-progress" cx="' + (size / 2) + '" cy="' + (size / 2) + '" r="' + r + '" stroke-width="' + strokeWidth + '" stroke="' + (colorVar || 'var(--blue)') + '" stroke-dasharray="' + c.toFixed(2) + '" stroke-dashoffset="' + c.toFixed(2) + '" data-target-offset="' + offset.toFixed(2) + '"></circle>' +
         '</svg>' +
         '<div class="ring-center">' +
           '<span class="tabular-nums ring-pct" data-target="' + Math.round(clamped) + '">' + Math.round(clamped) + '%</span>' +
@@ -241,6 +244,25 @@
         '</div>' +
       '</div>'
     );
+  }
+
+  function animateRings(root) {
+    var rings = $$('.ring-progress[data-target-offset]', root || document);
+    if (!rings.length) return;
+    var prefersReduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      rings.forEach(function (el) {
+        el.setAttribute('stroke-dashoffset', el.getAttribute('data-target-offset'));
+      });
+      return;
+    }
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        rings.forEach(function (el) {
+          el.setAttribute('stroke-dashoffset', el.getAttribute('data-target-offset'));
+        });
+      });
+    });
   }
 
   var SVG_PATHS = {
@@ -548,6 +570,194 @@
   /* --------------------------------------------------------------------------
    * TAB 1: HOME
    * -------------------------------------------------------------------------- */
+  function openMetricSheet(metricKey, readiness) {
+    var st = C7.State.get();
+    var allQs = C7.Questions || [];
+    var weakest = readiness.weakestTopic || { id: 'signs', shortName: 'Road Signs', mastery: 0 };
+    var seenCount = allQs.filter(function (q) { return st.answers[q.id] && st.answers[q.id].seen > 0; }).length;
+    var unseenCount = Math.max(0, allQs.length - seenCount);
+    var examCount = (st.exams || []).length;
+
+    var title = 'Metric Breakdown';
+    var badge = '';
+    var explanation = '';
+    var weakLabel = 'Weakest Area';
+    var weakValue = weakest.shortName + ' (' + weakest.mastery + '%)';
+    var btnLabel = 'Start Practice';
+    var onAction = null;
+
+    if (metricKey === 'mastery') {
+      title = 'Topic Mastery (' + readiness.avgMastery + '%)';
+      badge = '<span class="badge badge-blue">40% of Readiness Score</span>';
+      explanation = 'Computed as the average mastery across all 8 Alberta Class 7 topics, weighted by your recent accuracy and spaced-repetition reliability.';
+      weakLabel = 'Weakest Topic';
+      weakValue = weakest.shortName + ' · ' + weakest.mastery + '% mastery';
+      btnLabel = 'Drill Weakest Topic';
+      onAction = function () {
+        var topicQs = allQs.filter(function (q) { return q.topic === weakest.id; });
+        topicQs.sort(function () { return Math.random() - 0.5; });
+        startQuizMode('practice', { queue: topicQs.slice(0, 10), title: 'Drill: ' + weakest.shortName });
+      };
+    } else if (metricKey === 'coverage') {
+      title = 'Bank Coverage (' + readiness.coverage + '%)';
+      badge = '<span class="badge badge-purple">25% of Readiness Score</span>';
+      explanation = 'Tracks how much of the ' + allQs.length + '-question bank you have practiced. Reaching 90% of the bank earns 100% coverage.';
+      weakLabel = 'Remaining Unseen';
+      weakValue = unseenCount + ' of ' + allQs.length + ' questions unseen';
+      btnLabel = 'Practice Unseen';
+      onAction = function () {
+        startQuizMode('practice', { count: 15, title: 'Practice Unseen' });
+      };
+    } else {
+      title = 'Best 3 Exams (' + readiness.examScore + '%)';
+      badge = '<span class="badge badge-green">35% of Readiness Score</span>';
+      explanation = 'Uses your highest score from your last 3 full 30-question exam simulations. Alberta requires 83% (25/30) to pass.';
+      weakLabel = 'Exam History';
+      weakValue = examCount ? (examCount + ' exam' + (examCount === 1 ? '' : 's') + ' taken · Focus: ' + weakest.shortName) : 'No full exams taken yet';
+      btnLabel = 'Start Exam Simulation';
+      onAction = function () {
+        startQuizMode('exam', { count: 30, title: 'Exam Simulation' });
+      };
+    }
+
+    var sheetHtml =
+      '<div style="display:flex;flex-direction:column;gap:14px;">' +
+        '<div>' + badge + '</div>' +
+        '<p style="color:var(--secondary-label);line-height:1.5;font-size:0.95rem;">' + esc(explanation) + '</p>' +
+        '<div class="card card-padded" style="background:var(--fill-secondary);">' +
+          '<div style="font-size:0.75rem;color:var(--secondary-label);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">' + esc(weakLabel) + '</div>' +
+          '<div style="font-weight:700;font-size:1rem;">' + esc(weakValue) + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-primary btn-block" id="metric-sheet-action">' + esc(btnLabel) + '</button>' +
+      '</div>';
+
+    openSheet(title, sheetHtml, function (bodyEl) {
+      var btn = $('#metric-sheet-action', bodyEl);
+      if (btn && onAction) {
+        btn.onclick = function () {
+          C7.Audio.playTap();
+          closeSheet();
+          onAction();
+        };
+      }
+    });
+  }
+
+  function pickQuickSpotterQuestion(excludeId) {
+    var st = C7.State.get();
+    var all = C7.Questions || [];
+    if (!all.length) return null;
+    var unseen = all.filter(function (q) { return q.id !== excludeId && (!st.answers[q.id] || !st.answers[q.id].seen); });
+    if (unseen.length) return unseen[Math.floor(Math.random() * unseen.length)];
+    var weak = all.filter(function (q) { return q.id !== excludeId && st.answers[q.id] && st.answers[q.id].lastResult === false; });
+    if (weak.length) return weak[Math.floor(Math.random() * weak.length)];
+    var pool = all.filter(function (q) { return q.id !== excludeId; });
+    if (!pool.length) pool = all;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function renderQuickSpotterCardInner() {
+    var qs = UI.quickSpotter;
+    var q = qs.qId ? questionById(qs.qId) : null;
+    if (!q) {
+      q = pickQuickSpotterQuestion(null);
+      if (!q) return '';
+      qs.qId = q.id;
+      qs.chosen = null;
+      qs.answered = false;
+    }
+    var topic = topicById(q.topic);
+    var signHtml = q.sign ? '<div style="display:flex;justify-content:center;margin:10px 0;">' + C7.Signs.render(q.sign, { size: 74 }) + '</div>' : '';
+    var xpBadge = qs.sessionTotal > 0
+      ? '<span class="badge badge-purple tabular-nums">+' + (qs.sessionCorrect * 10) + ' XP</span>'
+      : '<span class="badge badge-blue">Daily Quick-Check</span>';
+
+    var optionsHtml = (q.options || []).map(function (opt, idx) {
+      var cls = 'quiz-option';
+      if (qs.answered) {
+        if (idx === q.answer) cls += ' is-correct';
+        else if (idx === qs.chosen) cls += ' is-wrong';
+        else cls += ' is-dimmed';
+      }
+      return '<button type="button" class="' + cls + ' qs-opt-btn" data-idx="' + idx + '"' + (qs.answered ? ' disabled' : '') + '>' +
+        '<span class="option-key">' + (idx + 1) + '</span>' +
+        '<span class="option-text">' + esc(opt) + '</span>' +
+      '</button>';
+    }).join('');
+
+    var feedbackHtml = '';
+    if (qs.answered) {
+      var ok = qs.chosen === q.answer;
+      feedbackHtml =
+        '<div class="feedback-banner ' + (ok ? 'is-correct' : 'is-wrong') + '" style="margin-top:12px;padding:12px;border-radius:12px;background:' + (ok ? 'rgba(52,199,89,0.12)' : 'rgba(255,59,48,0.12)') + ';">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+            '<strong style="color:' + (ok ? 'var(--green)' : 'var(--red)') + ';">' + (ok ? 'Spot on! +10 XP' : 'Not quite — check the rule') + '</strong>' +
+            '<span class="badge ' + (ok ? 'badge-green' : 'badge-orange') + '">' + esc(topic.shortName) + '</span>' +
+          '</div>' +
+          '<p style="font-size:0.85rem;color:var(--secondary-label);line-height:1.45;margin-bottom:10px;">' + esc(q.explain) + '</p>' +
+          '<button type="button" class="btn btn-primary btn-sm btn-block" id="qs-next-btn">Next Quick Question</button>' +
+        '</div>';
+    }
+
+    return (
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">' +
+        '<div style="display:flex;align-items:center;gap:10px;">' +
+          iconBadge('smart', 'purple') +
+          '<div>' +
+            '<div style="font-weight:700;font-size:0.98rem;">Quick Spotter</div>' +
+            '<div style="font-size:0.78rem;color:var(--secondary-label);">' + esc(topic.shortName) + '</div>' +
+          '</div>' +
+        '</div>' +
+        xpBadge +
+      '</div>' +
+      signHtml +
+      '<p style="font-weight:600;font-size:0.94rem;line-height:1.4;margin-bottom:10px;">' + esc(q.q) + '</p>' +
+      '<div class="quiz-options" style="gap:8px;">' + optionsHtml + '</div>' +
+      feedbackHtml
+    );
+  }
+
+  function bindQuickSpotterEvents(container) {
+    if (!container) return;
+    $$('.qs-opt-btn', container).forEach(function (btn) {
+      btn.onclick = function () {
+        var qs = UI.quickSpotter;
+        if (qs.answered) return;
+        var q = questionById(qs.qId);
+        if (!q) return;
+        var chosenIdx = Number(btn.getAttribute('data-idx'));
+        var isCorrect = chosenIdx === q.answer;
+        qs.chosen = chosenIdx;
+        qs.answered = true;
+        qs.sessionTotal += 1;
+        if (isCorrect) qs.sessionCorrect += 1;
+
+        C7.State.recordAnswer(q.id, isCorrect, { mode: 'quick-spotter' });
+        if (isCorrect) {
+          C7.Audio.playCorrect();
+          C7.Haptics.vibrate([12]);
+        } else {
+          C7.Audio.playWrong();
+          C7.Haptics.vibrate([30, 35, 30]);
+        }
+        container.innerHTML = renderQuickSpotterCardInner();
+        bindQuickSpotterEvents(container);
+      };
+    });
+    var nextBtn = $('#qs-next-btn', container);
+    if (nextBtn) {
+      nextBtn.onclick = function () {
+        C7.Audio.playTap();
+        var nextQ = pickQuickSpotterQuestion(UI.quickSpotter.qId);
+        UI.quickSpotter.qId = nextQ ? nextQ.id : null;
+        UI.quickSpotter.chosen = null;
+        UI.quickSpotter.answered = false;
+        container.innerHTML = renderQuickSpotterCardInner();
+        bindQuickSpotterEvents(container);
+      };
+    }
+  }
+
   function renderHome() {
     setHeader({ title: 'Alberta Class 7', hideTabs: false });
     var st = C7.State.get();
@@ -654,18 +864,18 @@
               '</div>' +
             '</div>' +
             '<div class="metric-pills-row">' +
-              '<div class="metric-pill">' +
+              '<button type="button" class="metric-pill" data-metric="mastery" style="border:none;cursor:pointer;font:inherit;color:inherit;">' +
                 '<div class="tabular-nums" style="font-weight:700;font-size:1rem;">' + readiness.avgMastery + '%</div>' +
                 '<div style="font-size:0.75rem;color:var(--secondary-label);">Topic Mastery</div>' +
-              '</div>' +
-              '<div class="metric-pill">' +
+              '</button>' +
+              '<button type="button" class="metric-pill" data-metric="coverage" style="border:none;cursor:pointer;font:inherit;color:inherit;">' +
                 '<div class="tabular-nums" style="font-weight:700;font-size:1rem;">' + readiness.coverage + '%</div>' +
                 '<div style="font-size:0.75rem;color:var(--secondary-label);">Bank Coverage</div>' +
-              '</div>' +
-              '<div class="metric-pill">' +
+              '</button>' +
+              '<button type="button" class="metric-pill" data-metric="exams" style="border:none;cursor:pointer;font:inherit;color:inherit;">' +
                 '<div class="tabular-nums" style="font-weight:700;font-size:1rem;">' + readiness.examScore + '%</div>' +
                 '<div style="font-size:0.75rem;color:var(--secondary-label);">Best 3 Exams</div>' +
-              '</div>' +
+              '</button>' +
             '</div>' +
           '</div>' +
           continueHtml +
@@ -713,6 +923,9 @@
               '<span class="action-tile-meta">' + reviewCount + ' queued (' + mistakesCount + ' missed)</span>' +
             '</button>' +
           '</div>' +
+          '<div class="card card-padded" id="quick-spotter-card" style="margin-bottom:16px;">' +
+            renderQuickSpotterCardInner() +
+          '</div>' +
           (missedEntries.length
             ? '<div class="section-header"><h2 class="section-title">Recently Missed</h2></div>' +
               '<div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;">' +
@@ -731,9 +944,19 @@
 
     var sc = $('#screen-container');
     sc.innerHTML = html;
+    animateRings(sc);
     $$('.ring-pct', sc).forEach(function (el) {
       animateCounter(el, Number(el.getAttribute('data-target')), '%');
     });
+
+    $$('.metric-pill[data-metric]', sc).forEach(function (btn) {
+      btn.onclick = function () {
+        C7.Audio.playTap();
+        openMetricSheet(btn.getAttribute('data-metric'), readiness);
+      };
+    });
+
+    bindQuickSpotterEvents($('#quick-spotter-card', sc));
 
     var resQuiz = $('#home-resume-quiz', sc);
     if (resQuiz) resQuiz.onclick = function () { resumeActiveQuiz(); };
@@ -2062,9 +2285,32 @@
   /* --------------------------------------------------------------------------
    * TAB 5: MORE & SUBVIEWS
    * -------------------------------------------------------------------------- */
+  var HANDBOOK_TIPS = [
+    'At an uncontrolled intersection (no signs or lights), always yield to the vehicle on your right.',
+    'In a school zone, the 30 km/h limit applies on school days from 8:00–9:30 AM, 11:30 AM–1:30 PM, and 3:00–4:30 PM.',
+    'Playground zones are 30 km/h every day from 8:30 AM until 1 hour after sunset.',
+    'You must stop at least 5 metres back from a crosswalk or stop line when a school bus flashes alternating red lights.',
+    'In Alberta, a Class 7 learner must have a supervisor (21+ with full Class 5) seated beside them at all times and 0.00% BAC.',
+    'When parallel parking on a hill with a curb, turn wheels away from the curb when facing uphill, and toward the curb when facing downhill.',
+    'Use your signal at least 30 metres before turning in urban areas, and 100 metres on highways.',
+    'Emergency vehicles with flashing lights and sirens: pull to the right edge of the road and stop until they pass.',
+    'Maintain at least a 2-second following distance in ideal dry conditions — increase to 4+ seconds on wet or icy roads.',
+    'A solid yellow line on your side of the centre line means no passing is permitted.'
+  ];
+
   function renderMoreMenu() {
     setHeader({ title: 'More', hideTabs: false });
+    var st = C7.State.get();
+    var allQs = C7.Questions || [];
+    var readiness = C7.State.getReadiness();
+    var masteredCount = allQs.filter(function (q) {
+      var a = st.answers[q.id];
+      return a && a.seen > 0 && a.lastResult === true;
+    }).length;
+    var tipIdx = ((UI.tipIndex || 0) % HANDBOOK_TIPS.length + HANDBOOK_TIPS.length) % HANDBOOK_TIPS.length;
+
     var items = [
+      { id: 'stopping-sim', icon: 'custom', color: 'teal', title: 'Stopping Distance Lab', sub: 'Live speed slider, road surface & Alberta zones' },
       { id: 'flashcards', icon: 'flashcards', color: 'purple', title: 'Flashcards', sub: '3D flip decks for road signs & key rules' },
       { id: 'browser', icon: 'browser', color: 'blue', title: 'Question Browser', sub: 'Search all 260 questions & view attempt history' },
       { id: 'custom-builder', icon: 'custom', color: 'teal', title: 'Custom Quiz Builder', sub: 'Pick topics, difficulty, count & saved presets' },
@@ -2076,14 +2322,48 @@
     ];
     var sc = $('#screen-container');
     sc.innerHTML =
-      '<div class="list-group">' +
-        items.map(function (it) {
-          return '<button type="button" class="list-row list-row-interactive more-nav-btn" data-sub="' + it.id + '">' +
-            iconBadge(it.icon, it.color) +
-            '<span class="list-row-main"><span class="list-row-title">' + esc(it.title) + '</span><span class="list-row-subtitle">' + esc(it.sub) + '</span></span>' +
-            '<span class="chevron-right">›</span>' +
-          '</button>';
-        }).join('') +
+      '<div class="desktop-grid-2">' +
+        '<div class="list-group">' +
+          items.map(function (it) {
+            return '<button type="button" class="list-row list-row-interactive more-nav-btn stagger-item" data-sub="' + it.id + '">' +
+              iconBadge(it.icon, it.color) +
+              '<span class="list-row-main"><span class="list-row-title">' + esc(it.title) + '</span><span class="list-row-subtitle">' + esc(it.sub) + '</span></span>' +
+              '<span class="chevron-right">›</span>' +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<div>' +
+          '<div class="card card-padded stagger-item">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">' +
+              '<div style="display:flex;align-items:center;gap:10px;">' +
+                iconBadge('trophy', 'green') +
+                '<div>' +
+                  '<div style="font-weight:700;font-size:1rem;">Study Snapshot</div>' +
+                  '<div style="font-size:0.8rem;color:var(--secondary-label);">' + esc(readiness.verdict) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="badge ' + (readiness.score >= 83 ? 'badge-green' : 'badge-blue') + ' tabular-nums">' + readiness.score + '% Ready</span>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">' +
+              '<div style="background:var(--fill-secondary);border-radius:12px;padding:10px;text-align:center;">' +
+                '<div class="tabular-nums" style="font-weight:700;font-size:1.15rem;">' + masteredCount + '<span style="color:var(--secondary-label);font-size:0.85rem;">/' + allQs.length + '</span></div>' +
+                '<div style="font-size:0.75rem;color:var(--secondary-label);">Questions Mastered</div>' +
+              '</div>' +
+              '<div style="background:var(--fill-secondary);border-radius:12px;padding:10px;text-align:center;">' +
+                '<div class="tabular-nums" style="font-weight:700;font-size:1.15rem;">' + readiness.avgMastery + '%</div>' +
+                '<div style="font-size:0.75rem;color:var(--secondary-label);">Avg Topic Mastery</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="background:var(--fill-secondary);border-radius:12px;padding:12px;margin-bottom:14px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                '<span class="badge badge-blue">Handbook Tip #' + (tipIdx + 1) + '</span>' +
+                '<button type="button" class="btn btn-ghost btn-sm" id="more-next-tip" style="padding:4px 8px;font-size:0.8rem;">Next Tip</button>' +
+              '</div>' +
+              '<p id="more-tip-text" style="font-size:0.88rem;line-height:1.45;color:var(--label);">' + esc(HANDBOOK_TIPS[tipIdx]) + '</p>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary btn-block" id="more-blitz-btn">Start 10-Question Blitz</button>' +
+          '</div>' +
+        '</div>' +
       '</div>';
 
     $$('.more-nav-btn', sc).forEach(function (btn) {
@@ -2092,6 +2372,23 @@
         openSubview(btn.getAttribute('data-sub'));
       };
     });
+
+    var nextTipBtn = $('#more-next-tip', sc);
+    if (nextTipBtn) {
+      nextTipBtn.onclick = function () {
+        C7.Audio.playTap();
+        UI.tipIndex = ((UI.tipIndex || 0) + 1) % HANDBOOK_TIPS.length;
+        renderMoreMenu();
+      };
+    }
+
+    var blitzBtn = $('#more-blitz-btn', sc);
+    if (blitzBtn) {
+      blitzBtn.onclick = function () {
+        C7.Audio.playTap();
+        startQuizMode('smart', { count: 10, title: '10-Question Blitz' });
+      };
+    }
   }
 
   function openSubview(name) {
@@ -2104,6 +2401,7 @@
   function renderSubview() {
     var name = UI.subview;
     var backOpts = { leftLabel: 'More', onLeft: function () { setActiveTab('more'); }, hideTabs: true };
+    if (name === 'stopping-sim') return renderStoppingSim(backOpts);
     if (name === 'flashcards') return renderFlashcards(backOpts);
     if (name === 'browser') return renderQuestionBrowser(backOpts);
     if (name === 'custom-builder') return renderCustomBuilder(backOpts);
@@ -2113,6 +2411,153 @@
     if (name === 'settings') return renderSettings(backOpts);
     if (name === 'about') return renderAbout(backOpts);
     setActiveTab('more');
+  }
+
+  function computeStoppingMetrics(speedKmh, surface) {
+    var vMs = speedKmh / 3.6;
+    var reactionDist = vMs * 1.5;
+    var mu = surface === 'ice' ? 0.15 : (surface === 'wet' ? 0.45 : 0.75);
+    var brakingDist = (vMs * vMs) / (2 * mu * 9.81);
+    var totalDist = reactionDist + brakingDist;
+
+    var zone;
+    if (speedKmh <= 30) {
+      zone = {
+        badge: 'School / Playground · 30 km/h',
+        color: 'badge-green',
+        desc: 'Playground zones: 30 km/h daily from 8:30 AM to 1 hour after sunset. School zones: school days 8:00–9:30 AM, 11:30 AM–1:30 PM, and 3:00–4:30 PM.'
+      };
+    } else if (speedKmh <= 50) {
+      zone = {
+        badge: 'Urban / City Streets · 50 km/h',
+        color: 'badge-blue',
+        desc: 'Default speed limit inside Alberta cities, towns, and villages unless a different speed limit sign is posted.'
+      };
+    } else if (speedKmh <= 80) {
+      zone = {
+        badge: 'Transition / Arterial · 60–80 km/h',
+        color: 'badge-orange',
+        desc: 'Posted arterial roads and urban connector highways. Watch ahead for speed reduction signs before intersections.'
+      };
+    } else {
+      zone = {
+        badge: 'Rural Highway · 100 km/h',
+        color: 'badge-purple',
+        desc: 'Default maximum speed on primary rural highways outside urban areas (110 km/h on select divided highways).'
+      };
+    }
+
+    return {
+      reaction: reactionDist,
+      braking: brakingDist,
+      total: totalDist,
+      zone: zone
+    };
+  }
+
+  function renderStoppingSim(backOpts) {
+    setHeader(Object.assign({ title: 'Stopping Distance Lab' }, backOpts));
+    var sim = UI.stoppingSim;
+    var m = computeStoppingMetrics(sim.speed, sim.surface);
+    var maxScale = 370;
+    var reactPct = Math.min(100, (m.reaction / maxScale) * 100);
+    var brakePct = Math.min(100, (m.braking / maxScale) * 100);
+    var totalPct = Math.min(100, (m.total / maxScale) * 100);
+
+    var sc = $('#screen-container');
+    sc.innerHTML =
+      '<div class="desktop-grid-2">' +
+        '<div class="card card-padded">' +
+          '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">' +
+            iconBadge('custom', 'teal') +
+            '<div>' +
+              '<h3 style="margin:0;">Speed &amp; Road Surface</h3>' +
+              '<p style="color:var(--secondary-label);font-size:0.85rem;margin:2px 0 0;">Drag to see how speed &amp; traction multiply stopping distance.</p>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">' +
+            '<span style="font-weight:600;font-size:0.9rem;">Vehicle Speed</span>' +
+            '<span id="sim-speed-val" class="tabular-nums" style="font-weight:800;font-size:1.6rem;color:var(--blue);">' + sim.speed + ' <span style="font-size:0.9rem;font-weight:600;">km/h</span></span>' +
+          '</div>' +
+          '<input type="range" id="sim-speed-slider" min="30" max="110" step="5" value="' + sim.speed + '" style="width:100%;accent-color:var(--blue);cursor:pointer;margin-bottom:6px;">' +
+          '<div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--secondary-label);margin-bottom:18px;">' +
+            '<span>30 km/h</span><span>50</span><span>80</span><span>110 km/h</span>' +
+          '</div>' +
+          '<div style="font-weight:600;font-size:0.9rem;margin-bottom:8px;">Road Surface</div>' +
+          '<div class="segmented-control" id="sim-surface-ctrl">' +
+            '<button type="button" class="segment-btn ' + (sim.surface === 'dry' ? 'is-active' : '') + '" data-surface="dry">Dry</button>' +
+            '<button type="button" class="segment-btn ' + (sim.surface === 'wet' ? 'is-active' : '') + '" data-surface="wet">Wet</button>' +
+            '<button type="button" class="segment-btn ' + (sim.surface === 'ice' ? 'is-active' : '') + '" data-surface="ice">Ice / Snow</button>' +
+          '</div>' +
+          '<div style="margin-top:18px;padding:12px;border-radius:12px;background:var(--fill-secondary);">' +
+            '<span id="sim-zone-badge" class="badge ' + m.zone.color + '" style="margin-bottom:6px;">' + esc(m.zone.badge) + '</span>' +
+            '<p id="sim-zone-desc" style="font-size:0.86rem;line-height:1.45;color:var(--secondary-label);">' + esc(m.zone.desc) + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card card-padded">' +
+          '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;">' +
+            '<h3>Total Stopping Distance</h3>' +
+            '<span id="sim-total-val" class="tabular-nums" style="font-weight:800;font-size:1.75rem;color:var(--label);">' + Math.round(m.total) + ' m</span>' +
+          '</div>' +
+          '<div style="margin-bottom:14px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:5px;">' +
+              '<span>Reaction Distance (1.5s)</span>' +
+              '<strong id="sim-react-val" class="tabular-nums">' + m.reaction.toFixed(1) + ' m</strong>' +
+            '</div>' +
+            '<div class="progress-bar" style="height:10px;"><div id="sim-react-bar" class="progress-fill" style="width:' + reactPct.toFixed(1) + '%;background:var(--blue);transition:width 0.25s ease;"></div></div>' +
+          '</div>' +
+          '<div style="margin-bottom:14px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:5px;">' +
+              '<span>Braking Distance</span>' +
+              '<strong id="sim-brake-val" class="tabular-nums">' + m.braking.toFixed(1) + ' m</strong>' +
+            '</div>' +
+            '<div class="progress-bar" style="height:10px;"><div id="sim-brake-bar" class="progress-fill" style="width:' + brakePct.toFixed(1) + '%;background:var(--orange);transition:width 0.25s ease;"></div></div>' +
+          '</div>' +
+          '<div style="margin-bottom:16px;">' +
+            '<div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:5px;">' +
+              '<span>Combined Total</span>' +
+              '<strong id="sim-total-sub" class="tabular-nums">' + m.total.toFixed(1) + ' m</strong>' +
+            '</div>' +
+            '<div class="progress-bar" style="height:12px;"><div id="sim-total-bar" class="progress-fill" style="width:' + totalPct.toFixed(1) + '%;background:var(--red);transition:width 0.25s ease;"></div></div>' +
+          '</div>' +
+          '<p style="font-size:0.82rem;color:var(--secondary-label);line-height:1.45;">Doubling your speed quadruples your braking distance. On ice, stopping distance can be 5× longer than on dry asphalt.</p>' +
+        '</div>' +
+      '</div>';
+
+    function updateSimDOM() {
+      var next = computeStoppingMetrics(UI.stoppingSim.speed, UI.stoppingSim.surface);
+      $('#sim-speed-val', sc).innerHTML = UI.stoppingSim.speed + ' <span style="font-size:0.9rem;font-weight:600;">km/h</span>';
+      $('#sim-total-val', sc).textContent = Math.round(next.total) + ' m';
+      $('#sim-react-val', sc).textContent = next.reaction.toFixed(1) + ' m';
+      $('#sim-brake-val', sc).textContent = next.braking.toFixed(1) + ' m';
+      $('#sim-total-sub', sc).textContent = next.total.toFixed(1) + ' m';
+      $('#sim-react-bar', sc).style.width = Math.min(100, (next.reaction / maxScale) * 100).toFixed(1) + '%';
+      $('#sim-brake-bar', sc).style.width = Math.min(100, (next.braking / maxScale) * 100).toFixed(1) + '%';
+      $('#sim-total-bar', sc).style.width = Math.min(100, (next.total / maxScale) * 100).toFixed(1) + '%';
+      var zb = $('#sim-zone-badge', sc);
+      zb.className = 'badge ' + next.zone.color;
+      zb.textContent = next.zone.badge;
+      $('#sim-zone-desc', sc).textContent = next.zone.desc;
+    }
+
+    var slider = $('#sim-speed-slider', sc);
+    if (slider) {
+      slider.oninput = function () {
+        UI.stoppingSim.speed = Number(slider.value);
+        updateSimDOM();
+      };
+    }
+
+    $$('#sim-surface-ctrl .segment-btn', sc).forEach(function (btn) {
+      btn.onclick = function () {
+        C7.Audio.playTap();
+        UI.stoppingSim.surface = btn.getAttribute('data-surface');
+        $$('#sim-surface-ctrl .segment-btn', sc).forEach(function (b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+        updateSimDOM();
+      };
+    });
   }
 
   function renderFlashcards(backOpts) {
@@ -2548,16 +2993,17 @@
    * Router & Global Listeners
    * -------------------------------------------------------------------------- */
   function renderCurrentView() {
-    if (UI.currentView === 'quiz') return renderQuizSession();
-    if (UI.currentView === 'result') return renderResultScreen();
-    if (UI.currentView === 'lesson') return renderLessonStep();
-    if (UI.currentView === 'subview') return renderSubview();
+    if (UI.currentView === 'quiz') { renderQuizSession(); animateRings($('#screen-container')); return; }
+    if (UI.currentView === 'result') { renderResultScreen(); animateRings($('#screen-container')); return; }
+    if (UI.currentView === 'lesson') { renderLessonStep(); animateRings($('#screen-container')); return; }
+    if (UI.currentView === 'subview') { renderSubview(); animateRings($('#screen-container')); return; }
 
-    if (UI.currentTab === 'home') return renderHome();
-    if (UI.currentTab === 'class') return renderClassMap();
-    if (UI.currentTab === 'practice') return renderPracticeLauncher();
-    if (UI.currentTab === 'progress') return renderProgress();
-    if (UI.currentTab === 'more') return renderMoreMenu();
+    if (UI.currentTab === 'home') renderHome();
+    else if (UI.currentTab === 'class') renderClassMap();
+    else if (UI.currentTab === 'practice') renderPracticeLauncher();
+    else if (UI.currentTab === 'progress') renderProgress();
+    else if (UI.currentTab === 'more') renderMoreMenu();
+    animateRings($('#screen-container'));
   }
 
   function formatDuration(sec) {

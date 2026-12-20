@@ -243,6 +243,73 @@
     );
   }
 
+  var SVG_PATHS = {
+    class: '<path d="M22 10v6"/><path d="M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+    smart: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M17 5h4M5 17v2M4 18h2"/>',
+    exam: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/>',
+    review: '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    cram: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    custom: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    flashcards: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    browser: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    signs: '<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+    glossary: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    cheatsheet: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    about: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+    snowflake: '<line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>'
+  };
+
+  var ICON_DEFAULT_COLORS = {
+    class: 'blue',
+    smart: 'purple',
+    exam: 'green',
+    review: 'orange',
+    cram: 'red',
+    custom: 'teal',
+    flashcards: 'purple',
+    browser: 'blue',
+    signs: 'red',
+    glossary: 'teal',
+    cheatsheet: 'gray',
+    settings: 'gray',
+    about: 'blue',
+    flame: 'orange',
+    calendar: 'purple',
+    trophy: 'green',
+    snowflake: 'teal'
+  };
+
+  function svgIcon(name, size) {
+    var sz = size || 18;
+    var paths = SVG_PATHS[name] || SVG_PATHS.about;
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  }
+
+  function iconBadge(name, colorClass) {
+    var color = colorClass || ICON_DEFAULT_COLORS[name] || 'blue';
+    return '<span class="ios-icon-badge icon-' + esc(color) + '" aria-hidden="true">' + svgIcon(name, 19) + '</span>';
+  }
+
+  function topicIconBadge(topicId) {
+    var map = {
+      signs: ['signs', 'red'],
+      speed: ['cram', 'orange'],
+      row: ['review', 'blue'],
+      lanes: ['custom', 'teal'],
+      parking: ['exam', 'green'],
+      gdl: ['class', 'purple'],
+      safety: ['smart', 'red'],
+      sharing: ['flashcards', 'blue'],
+      winter: ['snowflake', 'teal']
+    };
+    var cfg = map[topicId] || ['glossary', 'blue'];
+    return iconBadge(cfg[0], cfg[1]);
+  }
+
   function topicById(id) {
     var list = C7.TOPICS || [];
     for (var i = 0; i < list.length; i++) {
@@ -337,9 +404,9 @@
         '</div>';
     } else if (step === 1) {
       var levels = [
-        { id: 'new', icon: '🌱', title: 'Starting from zero', sub: 'Start at Lesson 1 with full guided classes.' },
-        { id: 'some', icon: '🚗', title: 'I know some of it', sub: 'Focus classes on your weaker topics first.' },
-        { id: 'ready', icon: '🎯', title: 'Almost test-ready', sub: 'Take a quick 20-question placement check or jump to practice.' }
+        { id: 'new', icon: 'class', color: 'blue', title: 'Starting from zero', sub: 'Start at Lesson 1 with full guided classes.' },
+        { id: 'some', icon: 'smart', color: 'purple', title: 'I know some of it', sub: 'Focus classes on your weaker topics first.' },
+        { id: 'ready', icon: 'trophy', color: 'green', title: 'Almost test-ready', sub: 'Take a quick 20-question placement check or jump to practice.' }
       ];
       body =
         '<div class="card card-padded">' +
@@ -349,7 +416,7 @@
             levels.map(function (lv) {
               var sel = d.level === lv.id;
               return '<button type="button" class="list-row list-row-interactive ob-level-btn ' + (sel ? 'is-selected' : '') + '" data-level="' + lv.id + '" style="border-radius:12px;border:1.5px solid ' + (sel ? 'var(--blue)' : 'var(--separator)') + ';padding:14px;text-align:left;width:100%;background:var(--card-elevated);">' +
-                '<span style="font-size:1.5rem;margin-right:12px;">' + lv.icon + '</span>' +
+                iconBadge(lv.icon, lv.color) +
                 '<span class="list-row-main"><span class="list-row-title">' + esc(lv.title) + '</span><span class="list-row-subtitle">' + esc(lv.sub) + '</span></span>' +
               '</button>';
             }).join('') +
@@ -554,7 +621,7 @@
     var testChip = '';
     if (st.profile && st.profile.testDate) {
       var daysLeft = Math.max(0, Math.ceil((new Date(st.profile.testDate).getTime() - Date.now()) / 86400000));
-      testChip = '<span class="badge badge-purple">' + daysLeft + 'd to test</span>';
+      testChip = '<span class="badge badge-purple" style="display:inline-flex;align-items:center;gap:4px;">' + svgIcon('calendar', 13) + '<span>' + daysLeft + 'd to test</span></span>';
     }
 
     // Recently missed
@@ -564,19 +631,40 @@
       .sort(function (a, b) { return (b.a.lastAt || 0) - (a.a.lastAt || 0); })
       .slice(0, 5);
 
-    var ringColor = readiness.score >= 83 ? 'var(--green)' : (readiness.score >= 55 ? 'var(--orange)' : 'var(--blue)');
+    var isReady = readiness.score >= 83;
+    var ringColor = isReady ? 'var(--green)' : (readiness.score >= 55 ? 'var(--orange)' : 'var(--blue)');
+    var statusBadgeClass = isReady ? 'badge-green' : 'badge-blue';
+    var statusBadgeText = isReady ? 'Test Ready' : 'In Training';
+    var freezeAvail = (st.streakFreeze && st.streakFreeze.available) || 0;
 
     var html =
       '<div class="home-grid">' +
         '<div>' +
-          '<p style="color:var(--secondary-label);font-size:0.875rem;margin-bottom:8px;">' + esc(todayStr) + '</p>' +
-          '<div class="card hero-card" style="margin-bottom:14px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+            '<span style="color:var(--secondary-label);font-size:0.875rem;font-weight:500;">' + esc(todayStr) + '</span>' +
+            '<span class="badge ' + statusBadgeClass + '">' + statusBadgeText + '</span>' +
+          '</div>' +
+          '<div class="card hero-card" style="flex-direction:column;align-items:stretch;margin-bottom:14px;">' +
             '<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">' +
-              renderRingSVG(readiness.score, 118, 10, ringColor, 'Ready') +
-              '<div style="flex:1;min-width:180px;">' +
-                '<span class="badge badge-blue" style="margin-bottom:6px;">Exam Readiness</span>' +
-                '<p class="hero-verdict" style="font-weight:700;font-size:1.05rem;margin-bottom:4px;">' + esc(readiness.verdict) + '</p>' +
-                '<p class="hero-sub" style="color:var(--secondary-label);font-size:0.85rem;">Mastery ' + readiness.avgMastery + '% · Coverage ' + readiness.coverage + '% · Best 3 Exams ' + readiness.examScore + '%</p>' +
+              renderRingSVG(readiness.score, 116, 10, ringColor, 'Ready') +
+              '<div class="hero-stats" style="flex:1;min-width:170px;">' +
+                '<span class="badge ' + statusBadgeClass + '" style="margin-bottom:6px;">Readiness Monitor</span>' +
+                '<p class="hero-verdict">' + esc(readiness.verdict) + '</p>' +
+                '<p class="hero-sub" style="margin-bottom:0;">' + (isReady ? 'You are above the 83% Alberta Class 7 pass threshold.' : 'Aim for 83%+ across mastery, coverage, and practice exams.') + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="metric-pills-row">' +
+              '<div class="metric-pill">' +
+                '<div class="tabular-nums" style="font-weight:700;font-size:1rem;">' + readiness.avgMastery + '%</div>' +
+                '<div style="font-size:0.75rem;color:var(--secondary-label);">Topic Mastery</div>' +
+              '</div>' +
+              '<div class="metric-pill">' +
+                '<div class="tabular-nums" style="font-weight:700;font-size:1rem;">' + readiness.coverage + '%</div>' +
+                '<div style="font-size:0.75rem;color:var(--secondary-label);">Bank Coverage</div>' +
+              '</div>' +
+              '<div class="metric-pill">' +
+                '<div class="tabular-nums" style="font-weight:700;font-size:1rem;">' + readiness.examScore + '%</div>' +
+                '<div style="font-size:0.75rem;color:var(--secondary-label);">Best 3 Exams</div>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -586,8 +674,15 @@
               '<div style="display:flex;align-items:center;gap:12px;">' +
                 renderRingSVG(dailyPct, 58, 6, 'var(--green)', todayAnswered + '/' + dailyGoal) +
                 '<div>' +
-                  '<div style="font-weight:700;">🔥 ' + streak.currentStreak + '-day streak</div>' +
-                  '<div style="color:var(--secondary-label);font-size:0.82rem;">Best ' + streak.longestStreak + 'd · ❄️ ' + ((st.streakFreeze && st.streakFreeze.available) || 0) + ' freeze</div>' +
+                  '<div style="display:flex;align-items:center;gap:6px;font-weight:700;">' +
+                    '<span style="color:var(--orange);display:inline-flex;">' + svgIcon('flame', 16) + '</span>' +
+                    '<span>' + streak.currentStreak + '-day streak</span>' +
+                  '</div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;color:var(--secondary-label);font-size:0.82rem;margin-top:2px;">' +
+                    '<span>Best ' + streak.longestStreak + 'd</span>' +
+                    '<span>·</span>' +
+                    '<span style="display:inline-flex;align-items:center;gap:3px;"><span style="color:var(--teal);display:inline-flex;">' + svgIcon('snowflake', 13) + '</span>' + freezeAvail + ' freeze</span>' +
+                  '</div>' +
                 '</div>' +
               '</div>' +
               testChip +
@@ -598,22 +693,22 @@
           '<div class="section-header"><h2 class="section-title">Start Training</h2></div>' +
           '<div class="quick-actions-grid" style="margin-bottom:16px;">' +
             '<button type="button" class="action-tile tile-pop" id="tile-class">' +
-              '<span class="action-tile-icon">🎓</span>' +
+              iconBadge('class', 'blue') +
               '<span class="action-tile-title">Class Mode</span>' +
               '<span class="action-tile-meta">Next: ' + esc(nextTopic.shortName) + '</span>' +
             '</button>' +
             '<button type="button" class="action-tile tile-pop" id="tile-smart">' +
-              '<span class="action-tile-icon">🧠</span>' +
+              iconBadge('smart', 'purple') +
               '<span class="action-tile-title">Smart Practice</span>' +
               '<span class="action-tile-meta">' + unseenCount + ' unseen left</span>' +
             '</button>' +
             '<button type="button" class="action-tile tile-pop" id="tile-exam">' +
-              '<span class="action-tile-icon">📝</span>' +
+              iconBadge('exam', 'green') +
               '<span class="action-tile-title">Exam Mode</span>' +
               '<span class="action-tile-meta">Best: ' + esc(bestExam) + '</span>' +
             '</button>' +
             '<button type="button" class="action-tile tile-pop" id="tile-review">' +
-              '<span class="action-tile-icon">🔁</span>' +
+              iconBadge('review', 'orange') +
               '<span class="action-tile-title">Review</span>' +
               '<span class="action-tile-meta">' + reviewCount + ' queued (' + mistakesCount + ' missed)</span>' +
             '</button>' +
@@ -687,17 +782,20 @@
 
       return '<div class="card card-padded stagger-item" style="margin-bottom:12px;' + (isRec ? 'border:2px solid var(--blue);' : '') + '">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
-          '<div>' +
-            '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">' +
-              '<span class="badge ' + (taught ? 'badge-green' : (isRec ? 'badge-blue' : 'badge-neutral')) + '">' +
-                (taught ? '✓ Taught' : (isRec ? 'Recommended Next' : 'Lesson ' + (idx + 1))) +
-              '</span>' +
-              '<span style="font-size:0.8rem;color:var(--secondary-label);">' + (lesson ? lesson.estimatedMinutes : 8) + ' min</span>' +
+          '<div style="display:flex;gap:12px;align-items:flex-start;min-width:0;flex:1;">' +
+            topicIconBadge(tid) +
+            '<div style="min-width:0;">' +
+              '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap;">' +
+                '<span class="badge ' + (taught ? 'badge-green' : (isRec ? 'badge-blue' : 'badge-neutral')) + '">' +
+                  (taught ? 'Taught' : (isRec ? 'Recommended Next' : 'Lesson ' + (idx + 1))) +
+                '</span>' +
+                '<span style="font-size:0.8rem;color:var(--secondary-label);">' + (lesson ? lesson.estimatedMinutes : 8) + ' min</span>' +
+              '</div>' +
+              '<h3 style="font-size:1.05rem;">' + esc(t.name) + '</h3>' +
+              '<p style="color:var(--secondary-label);font-size:0.85rem;margin-top:2px;">' + esc(lesson ? lesson.subtitle : t.description) + '</p>' +
             '</div>' +
-            '<h3 style="font-size:1.08rem;">' + esc(t.icon + ' ' + t.name) + '</h3>' +
-            '<p style="color:var(--secondary-label);font-size:0.85rem;margin-top:2px;">' + esc(lesson ? lesson.subtitle : t.description) + '</p>' +
           '</div>' +
-          '<div style="text-align:right;">' +
+          '<div style="text-align:right;flex-shrink:0;">' +
             '<div class="tabular-nums" style="font-weight:700;color:var(--blue);">' + mastery + '%</div>' +
             '<div style="font-size:0.75rem;color:var(--secondary-label);">Mastery</div>' +
           '</div>' +
@@ -1096,17 +1194,17 @@
           '<div class="section-header"><h2 class="section-title">Core Modes</h2></div>' +
           '<div class="list-group" style="margin-bottom:16px;">' +
             '<button type="button" class="list-row list-row-interactive" id="mode-smart">' +
-              '<span style="font-size:1.4rem;margin-right:12px;">🧠</span>' +
+              iconBadge('smart', 'purple') +
               '<span class="list-row-main"><span class="list-row-title">Smart Mode</span><span class="list-row-subtitle">Adaptive queue: targets mistakes &amp; weak topics live</span></span>' +
               '<span class="chevron-right">›</span>' +
             '</button>' +
             '<button type="button" class="list-row list-row-interactive" id="mode-exam">' +
-              '<span style="font-size:1.4rem;margin-right:12px;">📝</span>' +
-              '<span class="list-row-main"><span class="list-row-title">Exam Simulation</span><span class="list-row-subtitle">30 questions · Pass at 25/30 · Auto-stops at 25✓ or 6✕</span></span>' +
+              iconBadge('exam', 'green') +
+              '<span class="list-row-main"><span class="list-row-title">Exam Simulation</span><span class="list-row-subtitle">30 questions · Pass at 25/30 · Auto-stops at 25 correct or 6 wrong</span></span>' +
               '<span class="chevron-right">›</span>' +
             '</button>' +
             '<button type="button" class="list-row list-row-interactive" id="mode-review">' +
-              '<span style="font-size:1.4rem;margin-right:12px;">🔁</span>' +
+              iconBadge('review', 'orange') +
               '<span class="list-row-main"><span class="list-row-title">Review Mode</span><span class="list-row-subtitle">' + reviewCount + ' missed, flagged &amp; bookmarked questions</span></span>' +
               '<span class="chevron-right">›</span>' +
             '</button>' +
@@ -1126,12 +1224,12 @@
           '<div class="section-header"><h2 class="section-title">Special Drills</h2></div>' +
           '<div class="list-group">' +
             '<button type="button" class="list-row list-row-interactive" id="mode-cram">' +
-              '<span style="font-size:1.4rem;margin-right:12px;">⚡</span>' +
+              iconBadge('cram', 'red') +
               '<span class="list-row-main"><span class="list-row-title">Cram Mode (50 Qs)</span><span class="list-row-subtitle">Rapid-fire 0.4s flash for the night before</span></span>' +
               '<span class="chevron-right">›</span>' +
             '</button>' +
             '<button type="button" class="list-row list-row-interactive" id="mode-custom">' +
-              '<span style="font-size:1.4rem;margin-right:12px;">🎛️</span>' +
+              iconBadge('custom', 'teal') +
               '<span class="list-row-main"><span class="list-row-title">Custom Quiz Builder</span><span class="list-row-subtitle">Pick topics, count, difficulty &amp; saved recipes</span></span>' +
               '<span class="chevron-right">›</span>' +
             '</button>' +
@@ -1967,21 +2065,21 @@
   function renderMoreMenu() {
     setHeader({ title: 'More', hideTabs: false });
     var items = [
-      { id: 'flashcards', icon: '🃏', title: 'Flashcards', sub: '3D flip decks for road signs & key rules' },
-      { id: 'browser', icon: '🔍', title: 'Question Browser', sub: 'Search all 260 questions & view attempt history' },
-      { id: 'custom-builder', icon: '🎛️', title: 'Custom Quiz Builder', sub: 'Pick topics, difficulty, count & saved presets' },
-      { id: 'signs', icon: '🛑', title: 'Sign Gallery', sub: 'Browse all 24+ Alberta road signs' },
-      { id: 'glossary', icon: '📖', title: 'Glossary', sub: 'Plain-language exam vocabulary' },
-      { id: 'cheatsheet', icon: '🖨️', title: 'Printable Cheat Sheet', sub: 'Key numbers & rules styled for printing' },
-      { id: 'settings', icon: '⚙️', title: 'Settings', sub: 'Theme, sound, haptics, text size & onboarding' },
-      { id: 'about', icon: 'ℹ️', title: 'About & Registry Fees', sub: 'Disclaimer, test rules & Alberta registry fees' }
+      { id: 'flashcards', icon: 'flashcards', color: 'purple', title: 'Flashcards', sub: '3D flip decks for road signs & key rules' },
+      { id: 'browser', icon: 'browser', color: 'blue', title: 'Question Browser', sub: 'Search all 260 questions & view attempt history' },
+      { id: 'custom-builder', icon: 'custom', color: 'teal', title: 'Custom Quiz Builder', sub: 'Pick topics, difficulty, count & saved presets' },
+      { id: 'signs', icon: 'signs', color: 'red', title: 'Sign Gallery', sub: 'Browse all 24+ Alberta road signs' },
+      { id: 'glossary', icon: 'glossary', color: 'teal', title: 'Glossary', sub: 'Plain-language exam vocabulary' },
+      { id: 'cheatsheet', icon: 'cheatsheet', color: 'gray', title: 'Printable Cheat Sheet', sub: 'Key numbers & rules styled for printing' },
+      { id: 'settings', icon: 'settings', color: 'gray', title: 'Settings', sub: 'Theme, sound, haptics, text size & onboarding' },
+      { id: 'about', icon: 'about', color: 'blue', title: 'About & Registry Fees', sub: 'Disclaimer, test rules & Alberta registry fees' }
     ];
     var sc = $('#screen-container');
     sc.innerHTML =
       '<div class="list-group">' +
         items.map(function (it) {
           return '<button type="button" class="list-row list-row-interactive more-nav-btn" data-sub="' + it.id + '">' +
-            '<span style="font-size:1.35rem;margin-right:12px;">' + it.icon + '</span>' +
+            iconBadge(it.icon, it.color) +
             '<span class="list-row-main"><span class="list-row-title">' + esc(it.title) + '</span><span class="list-row-subtitle">' + esc(it.sub) + '</span></span>' +
             '<span class="chevron-right">›</span>' +
           '</button>';

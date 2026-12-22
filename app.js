@@ -3375,17 +3375,15 @@
       '</div>' +
       '<div class="card card-padded" style="margin-bottom:14px;">' +
         '<h3 style="margin-bottom:4px;">Suggestions &amp; Feedback</h3>' +
-        '<p style="color:var(--secondary-label);font-size:0.85rem;margin-bottom:12px;">Have an idea for a new feature, question fix, or UI improvement? Save it locally or send it straight to GitHub.</p>' +
+        '<p style="color:var(--secondary-label);font-size:0.85rem;margin-bottom:12px;">Have an idea for a new feature, question fix, or UI improvement? Send it straight to our inbox.</p>' +
         '<div class="segmented-control" style="margin-bottom:10px;">' +
           ['Feature Idea', 'Question Fix', 'Bug Report', 'Design'].map(function (cat, i) {
             return '<button type="button" class="segment-btn sug-cat-btn ' + (i === 0 ? 'is-active' : '') + '" data-cat="' + esc(cat) + '">' + esc(cat) + '</button>';
           }).join('') +
         '</div>' +
+        '<input type="email" id="set-sug-email" placeholder="Your email (optional, if you want a reply)" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--separator);background:var(--card-elevated);color:var(--label);margin-bottom:8px;">' +
         '<textarea id="set-suggestion-input" rows="3" placeholder="Share your suggestion..." style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--separator);background:var(--card-elevated);color:var(--label);margin-bottom:10px;resize:vertical;"></textarea>' +
-        '<div class="btn-row" style="margin-bottom:' + ((st.suggestions && st.suggestions.length) ? '12px' : '0') + ';">' +
-          '<button type="button" class="btn btn-primary" id="set-sug-save" style="flex:1;">Save Suggestion</button>' +
-          '<button type="button" class="btn btn-secondary" id="set-sug-github" style="flex:1;">Send via GitHub</button>' +
-        '</div>' +
+        '<button type="button" class="btn btn-primary btn-block" id="set-sug-send" style="margin-bottom:' + ((st.suggestions && st.suggestions.length) ? '12px' : '0') + ';">Send Suggestion</button>' +
         ((st.suggestions && st.suggestions.length)
           ? '<div class="list-group" style="margin-top:8px;">' +
               st.suggestions.slice().reverse().slice(0, 5).map(function (sug) {
@@ -3442,25 +3440,45 @@
         $$('.sug-cat-btn', sc).forEach(function (x) { x.classList.toggle('is-active', x === b); });
       };
     });
-    $('#set-sug-save', sc).onclick = function () {
+    $('#set-sug-send', sc).onclick = function () {
       var ta = $('#set-suggestion-input', sc);
+      var emailEl = $('#set-sug-email', sc);
+      var sendBtn = $('#set-sug-send', sc);
       var txt = ta ? ta.value.trim() : '';
+      var replyTo = emailEl ? emailEl.value.trim() : '';
       if (!txt) { showToast('Please enter a suggestion first'); return; }
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending...';
+
       var cur = C7.State.get();
       var list = (cur.suggestions || []).slice();
       list.push({ category: selectedSugCat, text: txt, at: Date.now() });
       C7.State.set({ suggestions: list });
-      C7.Audio.playCorrect();
-      showToast('Suggestion saved!');
-      renderSettings(backOpts);
-    };
-    $('#set-sug-github', sc).onclick = function () {
-      var ta = $('#set-suggestion-input', sc);
-      var txt = ta ? ta.value.trim() : '';
-      if (!txt) { showToast('Please enter a suggestion first'); return; }
-      var title = encodeURIComponent('[' + selectedSugCat + '] ' + txt.slice(0, 60));
-      var body = encodeURIComponent('**Category:** ' + selectedSugCat + '\n\n**Suggestion:**\n' + txt);
-      global.open('https://github.com/muhammad3245/alberta-class7-trainer/issues/new?title=' + title + '&body=' + body, '_blank', 'noopener');
+
+      fetch('https://formsubmit.co/ajax/realhussnainmuhammad999@gmail.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          _subject: 'Alberta Class 7 Suggestion: ' + selectedSugCat,
+          category: selectedSugCat,
+          email: replyTo || 'anonymous@albertaclass7.vercel.app',
+          message: txt
+        })
+      }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }).then(function () {
+        C7.Audio.playCorrect();
+        showToast('Suggestion sent! Thank you.');
+        renderSettings(backOpts);
+      }).catch(function () {
+        var subject = encodeURIComponent('Alberta Class 7 Suggestion (' + selectedSugCat + ')');
+        var body = encodeURIComponent('Category: ' + selectedSugCat + '\n\n' + txt);
+        global.location.href = 'mailto:realhussnainmuhammad999@gmail.com?subject=' + subject + '&body=' + body;
+        showToast('Saved locally & opened email app');
+        renderSettings(backOpts);
+      });
     };
     $('#set-redo-ob', sc).onclick = function () { startOnboarding(true); };
     $('#set-reset', sc).onclick = resetStatsConfirm;

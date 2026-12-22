@@ -3373,6 +3373,33 @@
         '<label style="display:block;font-weight:600;margin-bottom:6px;">Read-Aloud Speed: <span id="set-speed-val">' + (s.readAloudSpeed || 1) + 'x</span></label>' +
         '<input type="range" id="set-speed" min="0.7" max="1.5" step="0.1" value="' + (s.readAloudSpeed || 1) + '" style="width:100%;">' +
       '</div>' +
+      '<div class="card card-padded" style="margin-bottom:14px;">' +
+        '<h3 style="margin-bottom:4px;">Suggestions &amp; Feedback</h3>' +
+        '<p style="color:var(--secondary-label);font-size:0.85rem;margin-bottom:12px;">Have an idea for a new feature, question fix, or UI improvement? Save it locally or send it straight to GitHub.</p>' +
+        '<div class="segmented-control" style="margin-bottom:10px;">' +
+          ['Feature Idea', 'Question Fix', 'Bug Report', 'Design'].map(function (cat, i) {
+            return '<button type="button" class="segment-btn sug-cat-btn ' + (i === 0 ? 'is-active' : '') + '" data-cat="' + esc(cat) + '">' + esc(cat) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<textarea id="set-suggestion-input" rows="3" placeholder="Share your suggestion..." style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--separator);background:var(--card-elevated);color:var(--label);margin-bottom:10px;resize:vertical;"></textarea>' +
+        '<div class="btn-row" style="margin-bottom:' + ((st.suggestions && st.suggestions.length) ? '12px' : '0') + ';">' +
+          '<button type="button" class="btn btn-primary" id="set-sug-save" style="flex:1;">Save Suggestion</button>' +
+          '<button type="button" class="btn btn-secondary" id="set-sug-github" style="flex:1;">Send via GitHub</button>' +
+        '</div>' +
+        ((st.suggestions && st.suggestions.length)
+          ? '<div class="list-group" style="margin-top:8px;">' +
+              st.suggestions.slice().reverse().slice(0, 5).map(function (sug) {
+                return '<div class="list-row" style="flex-direction:column;align-items:flex-start;gap:4px;">' +
+                  '<div style="display:flex;justify-content:space-between;width:100%;align-items:center;">' +
+                    '<span class="badge badge-blue">' + esc(sug.category || 'Suggestion') + '</span>' +
+                    '<span style="font-size:0.75rem;color:var(--secondary-label);">' + new Date(sug.at).toLocaleDateString() + '</span>' +
+                  '</div>' +
+                  '<p style="font-size:0.9rem;line-height:1.4;">' + esc(sug.text) + '</p>' +
+                '</div>';
+              }).join('') +
+            '</div>'
+          : '') +
+      '</div>' +
       '<div class="btn-row" style="flex-wrap:wrap;">' +
         '<button type="button" class="btn btn-secondary btn-block" id="set-redo-ob">Redo Onboarding</button>' +
         '<button type="button" class="btn btn-danger btn-block" id="set-reset">Reset All Progress</button>' +
@@ -3407,6 +3434,33 @@
     $('#set-speed', sc).oninput = function (e) {
       $('#set-speed-val', sc).textContent = e.target.value + 'x';
       updateSettings({ readAloudSpeed: Number(e.target.value) });
+    };
+    var selectedSugCat = 'Feature Idea';
+    $$('.sug-cat-btn', sc).forEach(function (b) {
+      b.onclick = function () {
+        selectedSugCat = b.getAttribute('data-cat');
+        $$('.sug-cat-btn', sc).forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      };
+    });
+    $('#set-sug-save', sc).onclick = function () {
+      var ta = $('#set-suggestion-input', sc);
+      var txt = ta ? ta.value.trim() : '';
+      if (!txt) { showToast('Please enter a suggestion first'); return; }
+      var cur = C7.State.get();
+      var list = (cur.suggestions || []).slice();
+      list.push({ category: selectedSugCat, text: txt, at: Date.now() });
+      C7.State.set({ suggestions: list });
+      C7.Audio.playCorrect();
+      showToast('Suggestion saved!');
+      renderSettings(backOpts);
+    };
+    $('#set-sug-github', sc).onclick = function () {
+      var ta = $('#set-suggestion-input', sc);
+      var txt = ta ? ta.value.trim() : '';
+      if (!txt) { showToast('Please enter a suggestion first'); return; }
+      var title = encodeURIComponent('[' + selectedSugCat + '] ' + txt.slice(0, 60));
+      var body = encodeURIComponent('**Category:** ' + selectedSugCat + '\n\n**Suggestion:**\n' + txt);
+      global.open('https://github.com/muhammad3245/alberta-class7-trainer/issues/new?title=' + title + '&body=' + body, '_blank', 'noopener');
     };
     $('#set-redo-ob', sc).onclick = function () { startOnboarding(true); };
     $('#set-reset', sc).onclick = resetStatsConfirm;
